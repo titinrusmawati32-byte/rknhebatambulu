@@ -66,9 +66,18 @@ $LatestMeta = [ordered]@{
 $LatestMeta | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $DistDir "latest-lite.json") -Encoding UTF8
 
 # 4. Build NSIS Lite installer
-$Makensis = Get-ChildItem "$env:LOCALAPPDATA\electron-builder\Cache" -Recurse -Filter "makensis.exe" | Select-Object -First 1 -ExpandProperty FullName
+$Makensis = (Get-Command makensis -ErrorAction SilentlyContinue).Source
+if (-not $Makensis -and (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
+    $Makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+}
+if (-not $Makensis -and (Test-Path "$env:ProgramFiles\NSIS\makensis.exe")) {
+    $Makensis = "$env:ProgramFiles\NSIS\makensis.exe"
+}
+if (-not $Makensis -and (Test-Path "$env:LOCALAPPDATA\electron-builder\Cache")) {
+    $Makensis = Get-ChildItem "$env:LOCALAPPDATA\electron-builder\Cache" -Recurse -Filter "makensis.exe" | Select-Object -First 1 -ExpandProperty FullName
+}
 if (-not $Makensis) {
-    throw "makensis.exe tidak ditemukan di cache NSIS."
+    throw "makensis.exe tidak ditemukan (cek NSIS atau cache electron-builder)."
 }
 $NsiPath = Join-Path $Root "build\installer_lite.nsi"
 & $Makensis "/DAPP_VERSION=$Version" "/DSTAGE_DIR=$StageDir" "/DOUT_FILE=$DistDir\$SetupName" $NsiPath
