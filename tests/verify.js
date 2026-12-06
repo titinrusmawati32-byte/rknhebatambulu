@@ -1,0 +1,425 @@
+'use strict';
+
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+const vm = require('node:vm');
+const { createServer } = require('../server');
+
+const ROOT = path.resolve(__dirname, '..');
+const SCRATCH = 'C:/Users/freza/.gemini/antigravity/brain/4caca7b3-58ef-4154-9c40-ae666a99f0f7/scratch';
+
+function makeMockStorage() {
+  const map = new Map();
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => { map.set(k, String(v)); },
+    removeItem: (k) => { map.delete(k); },
+    clear: () => { map.clear(); }
+  };
+}
+
+function loadBrowserEnv() {
+  const xlsxCode = fs.readFileSync(path.join(ROOT, 'public/vendor/xlsx.full.min.js'), 'utf8');
+  const bundleCode = fs.readFileSync(path.join(ROOT, 'public/data/ambulu_bundle.js'), 'utf8');
+  const storeCode = fs.readFileSync(path.join(ROOT, 'public/js/ambulu-store.js'), 'utf8');
+  const recCode = fs.readFileSync(path.join(ROOT, 'public/js/reconciler-browser.js'), 'utf8');
+  const printCode = fs.readFileSync(path.join(ROOT, 'public/js/print-templates.js'), 'utf8');
+
+  const localStorage = makeMockStorage();
+  const windowObj = {
+    localStorage,
+    TextDecoder,
+    Math,
+    Date,
+    Number,
+    String,
+    Array,
+    Object,
+    JSON,
+    Set,
+    Map,
+    Error
+  };
+  windowObj.window = windowObj;
+
+  const ctx = vm.createContext(windowObj);
+  vm.runInContext(xlsxCode, ctx);
+  vm.runInContext(bundleCode, ctx);
+  vm.runInContext(storeCode, ctx);
+  vm.runInContext(recCode, ctx);
+  vm.runInContext(printCode, ctx);
+  return { ctx, localStorage };
+}
+
+async function runTests() {
+  // 1. Validate 40 SDN roster & zero plaintext code leakage in public/
+  const roster = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/ambulu_roster.json'), 'utf8'));
+  assert.strictEqual(roster.length, 40);
+  assert.strictEqual(new Set(roster.map((r) => r.access_code)).size, 40);
+  assert.ok(roster.every((r) => r.nama_lembaga.startsWith('SDN ') && r.kecamatan === 'AMBULU'));
+
+  const publicBundleRaw = fs.readFileSync(path.join(ROOT, 'public/data/ambulu_bundle.js'), 'utf8');
+  for (const r of roster) {
+    assert.ok(!publicBundleRaw.includes(r.access_code), `Plaintext code leaked for ${r.nama_lembaga}`);
+  }
+  console.log('[PASS] 40 SDN Ambulu roster validated with 40 unique hashed access codes (zero plaintext leakage)');
+
+  // 2. Test Login, SHA-256 verification, Pre-Seeded Schools, and Custom Code Change
+  const envA = loadBrowserEnv();
+  const StoreA = envA.ctx.AmbuluStore;
+
+  const sbjMeta = roster.find((r) => r.nama_lembaga === 'SDN SUMBEREJO 04');
+  const amb01Meta = roster.find((r) => r.nama_lembaga === 'SDN AMBULU 01');
+  const adg03Meta = roster.find((r) => r.nama_lembaga === 'SDN ANDONGSARI 03');
+
+  assert.throws(() => StoreA.verifyLogin(sbjMeta.key, 'SALAH-123'), /tidak cocok/i);
+  const autoLoginSbj = StoreA.verifyLogin('', sbjMeta.access_code);
+  assert.strictEqual(autoLoginSbj.key, sbjMeta.key);
+
+  const sbjBundle = StoreA.loadBundle(sbjMeta.key);
+  assert.strictEqual(sbjBundle.summary.grandTotal, 82613400);
+
+  const adgBundle = StoreA.loadBundle(adg03Meta.key);
+  assert.strictEqual(adgBundle.summary.grandTotal, 40528200);
+
+  const sabMeta = roster.find((r) => r.nama_lembaga === 'SDN SABRANG 01');
+  const sabBundle = StoreA.loadBundle(sabMeta.key);
+  assert.strictEqual(sabBundle.summary.grandTotal, 8946800);
+
+  // Change access code on Device A
+  StoreA.changeAccessCode(amb01Meta.key, amb01Meta.access_code, 'AMBULU-BARU99');
+  assert.throws(() => StoreA.verifyLogin(amb01Meta.key, amb01Meta.access_code));
+  const loggedAmb = StoreA.verifyLogin('', 'amBulu-baru99');
+  assert.strictEqual(loggedAmb.key, amb01Meta.key);
+  console.log('[PASS] Access code login (direct + auto-detect), seeded schools, and password change work in localStorage');
+
+  // 3. Test Browser Reconciler (BKU + RKAS -> selisih=0) + Cross-Device Backup & Restore
+  const RecA = envA.ctx.BrowserReconciler;
+  let ambBundle = StoreA.loadBundle(amb01Meta.key);
+  ambBundle.school.npsn = '20523900';
+  ambBundle.school.ks_nama = 'KEPALA AMBULU 01';
+  const rawBku = fs.readFileSync(`${SCRATCH}/sabrang01_raw.csv`);
+  const rawRkas = fs.readFileSync(`${SCRATCH}/sabrang01_rkas.csv`);
+  const parsedBku = RecA.parseBkuBuffer(rawBku.buffer.slice(rawBku.byteOffset, rawBku.byteOffset + rawBku.byteLength), 'bku.csv', StoreA.getRefs());
+  const parsedRkas = RecA.parseRkasBuffer(rawRkas.buffer.slice(rawRkas.byteOffset, rawRkas.byteOffset + rawRkas.byteLength), 'rkas.csv');
+  ambBundle.bku = parsedBku.bkuRows;
+  ambBundle.rkas = parsedRkas.rkasItems;
+  ambBundle = RecA.runAutoReconcile(ambBundle, StoreA.getRefs(), { bhpItems: parsedBku.bhpItems, keepExistingPersediaan: false });
+  ambBundle = StoreA.saveBundle(amb01Meta.key, ambBundle);
+  assert.strictEqual(ambBundle.summary.selisih, 0);
+  assert.ok(ambBundle.summary.persTotal > 0 && ambBundle.summary.jasaTotal > 0);
+
+  // Export portable backup JSON on Device A
+  const backupObj = StoreA.buildBackupPayload(amb01Meta.key);
+  const backupJson = JSON.stringify(backupObj);
+
+  // Fresh Device B (completely empty localStorage)
+  const envB = loadBrowserEnv();
+  const StoreB = envB.ctx.AmbuluStore;
+  assert.throws(() => StoreB.restoreBackupText(sbjMeta.key, backupJson), /tidak cocok/i);
+  const restored = StoreB.restoreBackupText(amb01Meta.key, backupJson);
+  assert.strictEqual(restored.school.ks_nama, 'KEPALA AMBULU 01');
+  assert.strictEqual(restored.summary.grandTotal, ambBundle.summary.grandTotal);
+  // Even custom changed access code transferred cleanly to Device B!
+  assert.strictEqual(StoreB.verifyLogin('', 'AMBULU-BARU99').key, amb01Meta.key);
+  console.log('[PASS] Browser reconciler (selisih=0) + Cross-device localStorage backup/restore verified');
+
+  // 4. Test Print Format 1-8 & Kartu Barang rendering across populated & fresh SDN
+  const PrintB = envB.ctx.PrintTemplates;
+  for (const bToCheck of [sbjBundle, restored]) {
+    for (const fid of ['format1', 'format2', 'format3', 'format4', 'format5', 'format6', 'format7', 'format8b', 'format8t', 'kartu_barang']) {
+      const res = PrintB.render(fid, bToCheck, { f1Mode: 'summary', itemKey: 'ALL', docKey: 'ALL', paperSize: 'F4' });
+      assert.ok(res.html.includes('PEMERINTAH KABUPATEN JEMBER'), `Missing Kop in ${fid}`);
+      assert.ok(!res.html.includes('undefined') && !res.html.includes('NaN'), `NaN/undefined found in ${fid}`);
+    }
+  }
+  console.log('[PASS] Print Format 1-8 & Kartu Barang verified for SDN SUMBEREJO 04 and newly reconciled SDN AMBULU 01');
+
+  // 5. Verify HTTP server serves login/workspace + health endpoint cleanly
+  const server = createServer();
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  try {
+    const port = server.address().port;
+    const get = (p) => new Promise((resolve, reject) => {
+      http.get({ hostname: '127.0.0.1', port, path: p }, (res) => {
+        const chunks = [];
+        res.on('data', (c) => chunks.push(c));
+        res.on('end', () => resolve({ status: res.statusCode, body: Buffer.concat(chunks) }));
+      }).on('error', reject);
+    });
+    const h = JSON.parse((await get('/api/health')).body.toString('utf8'));
+    assert.strictEqual(h.ok, true);
+    for (const u of ['/', '/css/app.css', '/vendor/xlsx.full.min.js', '/data/ambulu_bundle.js', '/js/ambulu-store.js', '/js/reconciler-browser.js', '/js/print-templates.js', '/js/print-menu.js', '/js/app.js', '/assets/logo-jember.jpg', '/assets/logo-tutwuri.jpg']) {
+      const r = await get(u);
+      assert.strictEqual(r.status, 200, `Expected 200 for ${u}`);
+    }
+    console.log('[PASS] HTTP server health and all static assets served with HTTP 200');
+  } finally {
+    server.close();
+  }
+
+  // 6. Test all 5 Download Templates (.xlsx) + 4-sheet Paket round-trip & multiline ARKAS combined CSV
+  const htmlRaw = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+  assert.ok(htmlRaw.includes('id="modalTemplateGuide"') && htmlRaw.includes('id="dashCrossCheck"'));
+  assert.ok(htmlRaw.includes('id="inpBhp"') && htmlRaw.includes('id="inpBhm"'));
+  for (const kind of ['rkas', 'bku', 'bhp', 'bhm', 'paket']) {
+    assert.ok(htmlRaw.includes(`data-download-tpl="${kind}"`), `Missing template button for ${kind}`);
+  }
+
+  const capturedFiles = new Map();
+  const realWriteFile = envB.ctx.XLSX.writeFile;
+  envB.ctx.XLSX.writeFile = (wb, fname) => {
+    const outArr = envB.ctx.XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+    capturedFiles.set(fname, new Uint8Array(outArr));
+  };
+
+  for (const kind of ['rkas', 'bku', 'bhp', 'bhm', 'paket']) {
+    const fname = envB.ctx.BrowserReconciler.downloadTemplateXlsx(kind, restored.school);
+    assert.ok(capturedFiles.has(fname), `Expected downloaded template ${fname}`);
+  }
+  envB.ctx.XLSX.writeFile = realWriteFile;
+
+  // Round-trip Paket 4-sheet template back through parsers + reconciler
+  const paketBytes = [...capturedFiles.entries()].find(([k]) => k.includes('PAKET'))[1];
+  const paketAb = paketBytes.buffer.slice(paketBytes.byteOffset, paketBytes.byteOffset + paketBytes.byteLength);
+  const parsedPaket = envB.ctx.BrowserReconciler.parseBkuBuffer(paketAb, 'TEMPLATE_PAKET_4.xlsx', StoreB.getRefs());
+  assert.strictEqual(parsedPaket.bkuRows.filter((r) => !r.is_ignored).length, 3);
+  assert.strictEqual(parsedPaket.bhpItems.length, 2);
+  assert.strictEqual(parsedPaket.bhmItems.length, 1);
+  assert.strictEqual(parsedPaket.rkasItems.length, 3);
+
+  const tmpTplSchool = StoreB.loadBundle(roster.find((r) => r.nama_lembaga === 'SDN AMBULU 02').key);
+  tmpTplSchool.bku = parsedPaket.bkuRows;
+  tmpTplSchool.bhp = parsedPaket.bhpItems;
+  tmpTplSchool.bhm = parsedPaket.bhmItems;
+  tmpTplSchool.rkas = parsedPaket.rkasItems;
+  const reconciledTpl = envB.ctx.BrowserReconciler.runAutoReconcile(tmpTplSchool, StoreB.getRefs(), {
+    keepExistingPersediaan: false
+  });
+  assert.strictEqual(reconciledTpl.persediaan[0].vol, 6);
+  assert.strictEqual(reconciledTpl.persediaan[0].toko, 'ALHIKAM');
+  assert.strictEqual(reconciledTpl.persediaan[0].pemilik_toko, 'Ahmad Fajar');
+  assert.strictEqual(reconciledTpl.persediaan[0].tgl_nota, '2026-07-14');
+  assert.strictEqual(reconciledTpl.persediaan[0].tgl_kwitansi, '2026-08-13');
+  assert.strictEqual(reconciledTpl.modal[0].merk, 'Casio CTK-700');
+  assert.strictEqual(reconciledTpl.modal[0].no_seri.startsWith('CTK700-'), true);
+
+  // Also check multiline kode rekening + BHP Bulanan 9-col + RKAS combined CSV
+  const arkCsv = [
+    'B U K U   K A S   U M U M,,,,,,,',
+    'TANGGAL,KODE KEGIATAN,"KODE\nREKENING",NO. BUKTI,URAIAN,PENERIMAAN,PENGELUARAN,SALDO',
+    '13-08-2026,06.07.01.,"5.1.02.02.01.00\n61",BPU194,Belanja Tagihan Listrik Prabayar,0,103.000,1000000',
+    '13-08-2026,07.05.01.,"5.1.02.01.01.00\n27",BPU196,Materai 10.000-Materai 10.000,0,300.000,700000',
+    'REKAPITULASI REALISASI BELANJA DANA BOSP ( BARANG HABIS PAKAI ),,,,,,,,',
+    'Tanggal,Kode Kegiatan,Kode Rekening,No. Bukti,ID Barang,Uraian,Jumlah Barang,Harga Satuan,Realisasi',
+    '13-08-2026,07.05.01.,5.1.02.01.01.0027,BPU196,ID1,Materai 10.000-Materai 10.000,25,12.000,300.000',
+    'KERTAS KERJA RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (RKAS) PER TRIWULAN,,,,,,,,,,,',
+    '4.,"5.1.02.01.01.\n0027",07.05.01.,Materai 10.000-Materai 10.000,54,buah,12000,648.000,0,0,300.000,0'
+  ].join('\n');
+  const csvBuf = Buffer.from(arkCsv, 'utf8');
+  const parsedCombined = envB.ctx.BrowserReconciler.parseBkuBuffer(
+    csvBuf.buffer.slice(csvBuf.byteOffset, csvBuf.byteOffset + csvBuf.byteLength),
+    'arkas_gabungan.csv',
+    StoreB.getRefs()
+  );
+  assert.strictEqual(parsedCombined.bkuRows[0].kode_rekening, '5.1.02.02.01.0061');
+  assert.strictEqual(parsedCombined.bkuRows[1].kode_rekening, '5.1.02.01.01.0027');
+  assert.strictEqual(parsedCombined.bhpItems.length, 1);
+  assert.strictEqual(parsedCombined.bhpItems[0].vol, 25);
+  assert.strictEqual(parsedCombined.rkasItems[0].kode_rekening, '5.1.02.01.01.0027');
+  console.log('[PASS] 5 Template .xlsx generators + 4-sheet Paket round-trip + ARKAS multiline verified');
+
+  // 7. Test REAL 4-file pipeline (RKAS + BKU + BHP per-BPU + BHM) from uploaded SDN SABRANG 01 files
+  const UPLOAD_DIR = 'C:/Users/freza/.gemini/antigravity/brain/4caca7b3-58ef-4154-9c40-ae666a99f0f7/.user_uploaded';
+  const toAb = (buf) => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+  const fRkas = fs.readFileSync(`${UPLOAD_DIR}/media_1796224573059_94ddf83f.xlsx`);
+  const fBku = fs.readFileSync(`${UPLOAD_DIR}/media_1796224303120_a3cbe646.xlsx`);
+  const fBhp = fs.readFileSync(`${UPLOAD_DIR}/media_1796224303121_c9c94aa6.xlsx`);
+  const fBhm = fs.readFileSync(`${UPLOAD_DIR}/media_1796224303121_1cd161e1.xlsx`);
+
+  const pRkas4 = envB.ctx.BrowserReconciler.parseRkasBuffer(toAb(fRkas), 'rkas.xlsx');
+  const pBku4 = envB.ctx.BrowserReconciler.parseBkuBuffer(toAb(fBku), 'bku.xlsx', StoreB.getRefs());
+  const pBhp4 = envB.ctx.BrowserReconciler.parseBhpBuffer(toAb(fBhp), 'bhp.xlsx', StoreB.getRefs());
+  const pBhm4 = envB.ctx.BrowserReconciler.parseBhmBuffer(toAb(fBhm), 'bhm.xlsx', StoreB.getRefs());
+
+  let sab4 = StoreB.loadBundle(roster.find((r) => r.nama_lembaga === 'SDN SABRANG 02').key);
+  sab4.rkas = pRkas4.rkasItems;
+  sab4.bku = pBku4.bkuRows;
+  sab4.bhp = pBhp4.bhpItems;
+  sab4.bhm = pBhm4.bhmItems;
+  sab4 = envB.ctx.BrowserReconciler.runAutoReconcile(sab4, StoreB.getRefs(), { keepExistingPersediaan: false });
+  const sab4Sum = StoreB.computeSummary(sab4);
+  assert.strictEqual(sab4Sum.persTotal, 3736800);
+  assert.strictEqual(sab4Sum.jasaTotal, 5210000);
+  assert.strictEqual(sab4Sum.modalTotal, 0);
+  assert.strictEqual(sab4Sum.selisih, 0);
+  assert.strictEqual(sab4.persediaan[0].toko, 'ALHIKAM');
+  console.log(`[PASS] Real 4-file workflow (RKAS+BKU+BHP+BHM) reconciled cleanly: Pers=${sab4Sum.persTotal}, Jasa=${sab4Sum.jasaTotal}, Modal=${sab4Sum.modalTotal}, Selisih=0`);
+
+  // 8. Verify SBJ04 seed pemilik_toko + 2-date BHP PER-BPU parser (Tgl Kwitansi, Tgl Nota, Nama Toko, Pemilik Toko) & Format 2 signature
+  assert.strictEqual(sbjBundle.persediaan[0].toko, 'TUGU PLURU');
+  assert.strictEqual(sbjBundle.persediaan[0].pemilik_toko, 'Eko Santoso');
+  assert.strictEqual(sbjBundle.persediaan[0].tgl_nota, '2026-07-14');
+  assert.strictEqual(sbjBundle.persediaan[0].tgl_kwitansi, '2026-08-13');
+
+  const f2Out = PrintB.render('format2', sbjBundle, { docKey: 'ALL', paperSize: 'F4' });
+  assert.ok(f2Out.html.includes('TUGU PLURU') && f2Out.html.includes('Eko Santoso'), 'Format 2 BAST must include Nama Toko and Pemilik Toko');
+
+  const bhp2DateCsv = [
+    'REKAPITULASI REALISASI BELANJA DANA BOSP ( BARANG HABIS PAKAI ) - PER BPU,,,,,,,,,,,,',
+    'Tanggal KWITANSI ,TANGGAL NOTA,"Kode\nKegiatan",Kode Rekening,"No.\nBukti",ID Barang,Uraian,"Jumlah\nBarang","Harga\nSatuan",Realisasi,Nama Toko,Pemilik Toko,"Tanda Tangan"',
+    '2026-08-13,2026-07-14,07.05.01.,5.1.02.01.01.0027,BPU196,ID1,Materai 10.000-Materai 10.000,25,12000,300000,TUGU PLURU,Eko Santoso,( Eko Santoso )',
+    '2026-08-15,,05.08.01.,5.1.02.01.01.0001,BPU257,ID2,BAHAN SEMEN-SEMEN (PC) (40kG),22,55000,1210000,TB GEMULING JAYA,,( Evi Fadila )',
+    'TABEL TOKO DAN PEMILIK TOKO - BELANJA BHP,,,,,,',
+    'No,Nama Toko,Pemilik Toko,Jenis Belanja,Jumlah BPU,Total Belanja (Rp),Warna',
+    '9,TB GEMULING JAYA,Evi Fadila,Bahan bangunan,4,5810000,'
+  ].join('\n');
+  const bhp2Buf = Buffer.from(bhp2DateCsv, 'utf8');
+  const pBhp2 = envB.ctx.BrowserReconciler.parseBhpBuffer(toAb(bhp2Buf), 'bhp_sbj04.csv', StoreB.getRefs());
+  assert.strictEqual(pBhp2.bhpItems.length, 2);
+  assert.strictEqual(pBhp2.bhpItems[0].tgl_kwitansi, '2026-08-13');
+  assert.strictEqual(pBhp2.bhpItems[0].tgl_nota, '2026-07-14');
+  assert.strictEqual(pBhp2.bhpItems[0].toko, 'TUGU PLURU');
+  assert.strictEqual(pBhp2.bhpItems[0].pemilik_toko, 'Eko Santoso');
+  assert.strictEqual(pBhp2.bhpItems[1].tgl_nota, '2026-08-15'); // blank tgl_nota falls back cleanly to tgl_kwitansi
+  assert.strictEqual(pBhp2.bhpItems[1].pemilik_toko, 'Evi Fadila'); // resolved from TABEL TOKO!
+  console.log('[PASS] Persediaan Tanggal Kwitansi + Tanggal Nota + Toko + Pemilik Toko + Format 2 signature verified');
+
+  // 9. Verify Penerima Master List in Identitas + Persediaan Dropdown & SPB Print + Backup Preservation
+  assert.ok(htmlRaw.includes('id="tbodyPenerimaMaster"') && htmlRaw.includes('id="bulkPenerimaSelect"'));
+  assert.ok(htmlRaw.includes('id="cardPemeliharaan"') && htmlRaw.includes('id="cardNonPersediaan"') && htmlRaw.includes('id="cardPerjalananDinas"'));
+  let sbjWithPenerima = StoreB.loadBundle(sbjMeta.key);
+  sbjWithPenerima.penerima_list.push({ nama: 'Budi Santoso, S.Pd', nip: '199001012020121001', jabatan: 'Guru PJOK' });
+  sbjWithPenerima.persediaan[0] = {
+    ...sbjWithPenerima.persediaan[0],
+    penerima: 'Budi Santoso, S.Pd',
+    nip_penerima: '199001012020121001',
+    jabatan_penerima: 'Guru PJOK'
+  };
+  sbjWithPenerima = StoreB.saveBundle(sbjMeta.key, sbjWithPenerima);
+  const spbRendered = PrintB.render('format5', sbjWithPenerima, { docKey: 'ALL', paperSize: 'F4' });
+  assert.ok(spbRendered.html.includes('Budi Santoso, S.Pd') && spbRendered.html.includes('199001012020121001'));
+
+  const sbjBackupJson = JSON.stringify(StoreB.buildBackupPayload(sbjMeta.key));
+  const envC = loadBrowserEnv();
+  const restoredWithPen = envC.ctx.AmbuluStore.restoreBackupText(sbjMeta.key, sbjBackupJson);
+  assert.ok(restoredWithPen.penerima_list.some((p) => p.nama === 'Budi Santoso, S.Pd' && p.jabatan === 'Guru PJOK'));
+  console.log('[PASS] Master Penerima editor, Format 5 SPB receiver info, and backup/restore verified');
+
+  // 10. Verify Pemeliharaan (5.1.02.03), Pakai Habis Non Persediaan (0052), Perjalanan Dinas (5.1.02.04) + Official Excel Template Export
+  const opsCsv = [
+    'B U K U   K A S   U M U M,,,,,,,',
+    'TANGGAL,KODE KEGIATAN,KODE REKENING,NO. BUKTI,URAIAN,PENERIMAAN,PENGELUARAN,SALDO',
+    '10-08-2026,07.05.01.,5.1.02.01.01.0024,BPU01,Kertas HVS A4 70gr,0,120000,9000000',
+    '12-08-2026,06.07.01.,5.1.02.02.01.0061,BPU02,Tagihan Listrik Bulan Agustus,0,250000,8750000',
+    '14-08-2026,05.08.01.,5.1.02.03.03.0010,BPU03,Pemeliharaan Pengecatan Ruang Kelas,0,1500000,7250000',
+    '15-08-2026,03.03.01.,5.1.02.01.01.0052,BPU04,Konsumsi Rapat Wali Murid,0,450000,6800000',
+    '18-08-2026,06.05.01.,5.1.02.04.01.0001,BPU05,Transportasi Rakor BOS Kabupaten,0,300000,6500000',
+    '20-08-2026,05.02.01.,5.2.02.10.01.0002,BPU06,Printer Epson L3210,0,2400000,4100000'
+  ].join('\n');
+  const opsBuf = Buffer.from(opsCsv, 'utf8');
+  const pOps = envC.ctx.BrowserReconciler.parseBkuBuffer(toAb(opsBuf), 'ops.csv', envC.ctx.AmbuluStore.getRefs());
+  let opsBundle = envC.ctx.AmbuluStore.loadBundle(amb01Meta.key);
+  opsBundle.school.npsn = '20523901';
+  opsBundle.school.ks_nama = 'KEPALA UJI';
+  opsBundle.bku = pOps.bkuRows;
+  opsBundle = envC.ctx.BrowserReconciler.runAutoReconcile(opsBundle, envC.ctx.AmbuluStore.getRefs(), { keepExistingPersediaan: false });
+  opsBundle.pakai_habis_non_persediaan[0].keterangan = '30 Wali Murid';
+  opsBundle = envC.ctx.AmbuluStore.saveBundle(amb01Meta.key, opsBundle);
+  assert.strictEqual(opsBundle.summary.selisih, 0);
+  assert.strictEqual(opsBundle.summary.pemeliharaanTotal, 1500000);
+  assert.strictEqual(opsBundle.summary.nonPersTotal, 450000);
+  assert.strictEqual(opsBundle.summary.perjalananTotal, 300000);
+
+  const fallbackNm = path.resolve(ROOT, '../rekon-bosp-otomatis/node_modules');
+  if (!module.paths.includes(fallbackNm) && fs.existsSync(fallbackNm)) module.paths.push(fallbackNm);
+  const exporter = require('../lib/excel-exporter');
+  const emptyOpsPayload = exporter.buildExportPayload(sbjWithPenerima);
+  assert.strictEqual(emptyOpsPayload.pemeliharaanRows.length, 0);
+  assert.strictEqual(emptyOpsPayload.nonPersRows.length, 0);
+  assert.strictEqual(emptyOpsPayload.perjalananRows.length, 0);
+  assert.strictEqual(emptyOpsPayload.persRows[0].nip_penerima, '199001012020121001');
+
+  const fullOpsPayload = exporter.buildExportPayload(opsBundle);
+  assert.strictEqual(fullOpsPayload.pemeliharaanRows.length, 1);
+  assert.strictEqual(fullOpsPayload.nonPersRows.length, 1);
+  assert.strictEqual(fullOpsPayload.perjalananRows.length, 1);
+
+  const srv2 = createServer();
+  await new Promise((r) => srv2.listen(0, '127.0.0.1', r));
+  try {
+    const port2 = srv2.address().port;
+    const reqHttp = (method, reqPath, bodyObj) => new Promise((resolve, reject) => {
+      const body = bodyObj ? JSON.stringify(bodyObj) : null;
+      const req = http.request({
+        hostname: '127.0.0.1',
+        port: port2,
+        path: reqPath,
+        method,
+        headers: body ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } : {}
+      }, (res) => {
+        const chunks = [];
+        res.on('data', (c) => chunks.push(c));
+        res.on('end', () => resolve({ status: res.statusCode, buf: Buffer.concat(chunks) }));
+      });
+      req.on('error', reject);
+      if (body) req.write(body);
+      req.end();
+    });
+
+    const badDl = await reqHttp('GET', '/api/exports/..%2Fserver.js');
+    assert.ok(badDl.status === 400 || badDl.status === 404);
+    const h2 = JSON.parse((await reqHttp('GET', '/api/health')).buf.toString('utf8'));
+    assert.ok(h2.version, 'Health endpoint should expose version');
+    const updRes = await reqHttp('GET', '/api/update-status');
+    assert.strictEqual(updRes.status, 200);
+    const updJson = JSON.parse(updRes.buf.toString('utf8'));
+    assert.strictEqual(updJson.ok, true);
+    assert.strictEqual(updJson.configured, true);
+    assert.strictEqual(updJson.hasUpdate, false);
+
+    const offRes = await reqHttp('POST', '/api/apply-update-offline', { base64: 'notazip' });
+    assert.strictEqual(offRes.status, 400);
+
+    const htmlUpdated = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+    for (const idAttr of ['data-tab="update"', 'id="tab-update"', 'id="badgeUpdate"', 'id="btnUpdateCheckNow"', 'id="btnUpdateApplyOnline"', 'id="inpOfflineUpdateZip"']) {
+      assert.ok(htmlUpdated.includes(idAttr), `Missing Update UI element ${idAttr}`);
+    }
+    const liteUpd = require('../lib/lite-updater');
+    assert.strictEqual(liteUpd.resolveFeedUrl({ updateConfig: { githubOwner: 'GANTI_USERNAME_GITHUB', githubRepo: 'x' } }), '');
+    assert.strictEqual(
+      liteUpd.resolveFeedUrl({ updateConfig: { githubOwner: 'titinrusmawati32-byte', githubRepo: 'rknhebatambulu' } }),
+      'https://github.com/titinrusmawati32-byte/rknhebatambulu/releases/latest/download/latest-lite.json'
+    );
+    assert.ok(liteUpd.compareSemver('1.0.1', '1.0.0') > 0);
+    assert.strictEqual(liteUpd.compareSemver('1.0.0', '1.0.0'), 0);
+    assert.throws(() => liteUpd.applyOfflineZipBuffer(Buffer.from('invalid'), ROOT, ''), /ZIP/i);
+
+    if (h2.excelCom) {
+      const expRes = await reqHttp('POST', '/api/export-template', opsBundle);
+      assert.strictEqual(expRes.status, 200, expRes.buf.toString('utf8'));
+      const expJson = JSON.parse(expRes.buf.toString('utf8'));
+      assert.strictEqual(expJson.verification.errorCount, 0);
+      assert.strictEqual(expJson.verification.totals.pemeliharaan, 1500000);
+      assert.strictEqual(expJson.verification.totals.nonPersediaan, 450000);
+      assert.strictEqual(expJson.verification.totals.perjalananDinas, 300000);
+      assert.strictEqual(expJson.verification.totals.modal, 2400000);
+      const dlRes = await reqHttp('GET', expJson.downloadUrl);
+      assert.strictEqual(dlRes.status, 200);
+      assert.ok(dlRes.buf.length > 1000000);
+      try { fs.unlinkSync(expJson.outXlsx); } catch {}
+    }
+    console.log('[PASS] Conditional Pemeliharaan/Non-Persediaan/Perjadin + Official Excel Template COM export & download verified');
+  } finally {
+    srv2.close();
+  }
+
+  console.log('ALL AMBULU TESTS PASSED!');
+}
+
+runTests().catch((err) => {
+  console.error('TEST FAILED:', err);
+  process.exit(1);
+});

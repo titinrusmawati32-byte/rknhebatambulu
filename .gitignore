@@ -1,0 +1,9 @@
+node_modules/
+dist/
+exports/
+*.log
+.env
+
+# File rahasia berisi kode akses plaintext 40 sekolah (jangan dipublikasikan ke repo Public)
+DAFTAR_KODE_AKSES_*
+data/ambulu_roster.json

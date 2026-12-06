@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REKON BOSP KECAMATAN AMBULU — 40 SDN Kab. Jember</title>
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <!-- Login Gate -->
+  <div id="loginOverlay" class="login-overlay">
+    <div class="login-card">
+      <div class="login-brand-row">
+        <img src="assets/logo-jember.jpg" alt="Logo Kab. Jember" />
+        <div>
+          <h1 class="login-title">REKON BOSP KECAMATAN AMBULU</h1>
+          <div class="login-sub">Portal Operator 40 SD Negeri • Penyimpanan Lokal Perangkat</div>
+        </div>
+      </div>
+
+      <form id="loginForm" class="login-form">
+        <div class="login-field">
+          <label for="loginSchoolSelect">Pilih Lembaga (Opsional — bisa deteksi otomatis dari Kode Akses)</label>
+          <select id="loginSchoolSelect">
+            <option value="">-- Deteksi Otomatis dari Kode Akses --</option>
+          </select>
+        </div>
+
+        <div class="login-field">
+          <label for="loginAccessCode">Kode Akses Lembaga</label>
+          <div class="code-input-wrap">
+            <input id="loginAccessCode" type="password" placeholder="Contoh: AMB-25-XXXX" autocomplete="off" required />
+            <button type="button" id="btnToggleCodeVis" class="btn btn-secondary">Lihat</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;">Masuk ke Data Lembaga</button>
+        <div id="loginErrorMsg" class="muted" style="color:#dc2626;font-size:12.5px;display:none;"></div>
+      </form>
+
+      <div class="login-note">
+        <strong>Info Penyimpanan Lokal &amp; Pindah Device:</strong><br />
+        Data setiap lembaga disimpan otomatis di <code>localStorage</code> browser perangkat ini. Jika ingin membuka di laptop lain dengan kode akses yang sama, klik <strong>Unduh Cadangan (.rekon.json)</strong> sebelum pindah, lalu klik <strong>Muat Cadangan</strong> setelah login di perangkat baru.
+      </div>
+    </div>
+  </div>
+
+  <!-- Workspace App Shell -->
+  <div id="appShell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">RA</div>
+        <div>
+          <div class="brand-title">REKON AMBULU</div>
+          <div class="brand-sub">40 SDN Kec. Ambulu</div>
+        </div>
+      </div>
+
+      <div class="active-school-box">
+        <div id="sideSchoolName" class="active-school-box-title">—</div>
+        <div id="sideSchoolMeta" class="active-school-box-meta">—</div>
+        <div id="sideStorageInfo" class="active-school-box-meta" style="color:#a7f3d0;margin-top:6px;">Tersimpan di localStorage</div>
+        <div class="sync-actions-col">
+          <button type="button" id="btnDownloadBackupSide" class="btn-sync-side">Unduh Cadangan (.rekon.json)</button>
+          <label class="btn-sync-side" style="display:block;">
+            Muat dari Device Lain (.json)
+            <input id="inpRestoreBackupSide" type="file" accept=".json" hidden />
+          </label>
+          <button type="button" id="btnLogoutSide" class="btn-sync-side btn-logout">Keluar / Ganti Sekolah</button>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-tab="dashboard">
+          <span class="nav-dot"></span>Dashboard &amp; Otomatisasi
+        </button>
+        <button class="nav-item" data-tab="identitas">
+          <span class="nav-dot"></span>Identitas &amp; Kode Akses
+        </button>
+        <button class="nav-item" data-tab="persediaan">
+          <span class="nav-dot"></span>Persediaan <span id="badgePers" class="pill-count">0</span>
+        </button>
+        <button class="nav-item" data-tab="jasa">
+          <span class="nav-dot"></span>Jasa &amp; Sewa <span id="badgeJasa" class="pill-count">0</span>
+        </button>
+        <button class="nav-item" data-tab="modal">
+          <span class="nav-dot"></span>Modal KIB B/E &amp; Seri <span id="badgeModal" class="pill-count">0</span>
+        </button>
+        <button class="nav-item" data-tab="cetak">
+          <span class="nav-dot"></span>Cetak Format 1–8 &amp; Kartu
+        </button>
+        <button class="nav-item" data-tab="update">
+          <span class="nav-dot"></span>Update Aplikasi <span id="badgeUpdate" class="pill-count hidden" style="background:#f59e0b;color:#111827;">Baru</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="btnShowRules" class="btn-ghost-light">Aturan Kapitalisasi KIB</button>
+        <button id="btnCheckUpdate" class="btn-ghost-light" style="margin-top:6px;">Menu Update (<span id="lblAppVersion">v1.0.0</span>)</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div>
+          <h1 id="activeSchoolName" class="page-title">—</h1>
+          <div id="activeSchoolMeta" class="page-subtitle">—</div>
+        </div>
+        <div class="topbar-actions">
+          <div id="rekonStatusBadge" class="status-pill neutral">Siap</div>
+          <button id="btnRunReconcileTop" class="btn btn-secondary">Rekon Otomatis</button>
+          <button id="btnExportExcelCom" class="btn btn-primary" title="Isi otomatis TEMPLATE_REKON_BOSP.xlsx resmi via Excel Desktop (COM) & unduh">Export Template Resmi LPJ (.xlsx)</button>
+          <button id="btnExportExcelBrowser" class="btn btn-secondary" title="Export ringkasan Excel langsung di browser">Export Ringkas Browser (.xlsx)</button>
+        </div>
+      </header>
+
+      <!-- KPI Strip -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Belanja Rekon</div>
+          <div id="kpiGrand" class="kpi-val">Rp 0</div>
+          <div id="kpiBkuNote" class="kpi-sub">—</div>
+        </div>
+        <div class="kpi-card accent-emerald">
+          <div class="kpi-label">Persediaan (5.1.02.01)</div>
+          <div id="kpiPers" class="kpi-val">Rp 0</div>
+          <div id="kpiPersSub" class="kpi-sub">0 baris</div>
+        </div>
+        <div class="kpi-card accent-indigo">
+          <div class="kpi-label">Jasa / Sewa / Kursus</div>
+          <div id="kpiJasa" class="kpi-val">Rp 0</div>
+          <div id="kpiJasaSub" class="kpi-sub">0 baris</div>
+        </div>
+        <div class="kpi-card accent-amber">
+          <div class="kpi-label">Modal KIB B &amp; KIB E</div>
+          <div id="kpiModal" class="kpi-val">Rp 0</div>
+          <div id="kpiModalSub" class="kpi-sub">0 unit</div>
+        </div>
+      </section>
+
+      <!-- TAB 1: DASHBOARD & OTOMATISASI -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Menu Unduh Template Sekolah (.xlsx)</h2>
+              <p>Jika belum memiliki file export asli ARKAS, unduh template resmi lembaga Anda di bawah ini. Nama sekolah dan NPSN sudah otomatis terisi.</p>
+            </div>
+            <button type="button" id="btnOpenTemplateGuide" class="btn btn-secondary">Lihat Contoh Kolom &amp; Panduan</button>
+          </div>
+          <div class="tpl-grid">
+            <button type="button" class="tpl-btn" data-download-tpl="rkas">
+              <strong>1. Template RKAS Triwulan (.xlsx)</strong>
+              <span>12 Kolom RKAS (Volume, Satuan, Tarif Harga)</span>
+            </button>
+            <button type="button" class="tpl-btn" data-download-tpl="bku">
+              <strong>2. Template BKU (.xlsx)</strong>
+              <span>Data keseluruhan &amp; acuan Belanja Jasa (8 Kolom)</span>
+            </button>
+            <button type="button" class="tpl-btn" data-download-tpl="bhp">
+              <strong>3. Template BHP (.xlsx)</strong>
+              <span>Khusus Persediaan &amp; cetak Form 1–8 + Kartu Barang</span>
+            </button>
+            <button type="button" class="tpl-btn" data-download-tpl="bhm">
+              <strong>4. Template BHM (.xlsx)</strong>
+              <span>Khusus Belanja Modal → KIB B &amp; KIB E + Seri</span>
+            </button>
+            <button type="button" class="tpl-btn tpl-btn-accent" data-download-tpl="paket">
+              <strong>5. Paket Lengkap 4 Sheet (.xlsx)</strong>
+              <span>1 File berisi RKAS + BKU + BHP + BHM</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Unggah 4 Sumber Data ARKAS (Offline / LocalStorage)</h2>
+              <p>Alur resmi: <strong>RKAS Triwulan</strong> (rincian), <strong>BKU</strong> (data keseluruhan &amp; Jasa), <strong>BHP</strong> (Persediaan Form 1–8 &amp; Kartu), dan <strong>BHM</strong> (Modal KIB B/E). File gabungan juga didukung.</p>
+            </div>
+            <label class="btn btn-secondary" style="cursor:pointer;">
+              Opsional: Import APK Rekon (.xlsm/.xlsx)
+              <input id="inpPersediaan" type="file" accept=".xlsx,.xlsm" hidden />
+            </label>
+          </div>
+
+          <div class="upload-grid">
+            <label class="drop-box">
+              <input id="inpRkas" type="file" accept=".xlsx,.xls,.csv" hidden />
+              <div class="drop-step">1</div>
+              <div class="drop-title">RKAS Triwulan (.xlsx/.csv)</div>
+              <div class="drop-desc">Acuan perencanaan volume, satuan &amp; harga satuan (3/4 Triwulan).</div>
+              <div id="statusRkas" class="drop-status">Pilih file RKAS...</div>
+            </label>
+
+            <label class="drop-box">
+              <input id="inpBku" type="file" accept=".xlsx,.xls,.csv" hidden />
+              <div class="drop-step">2</div>
+              <div class="drop-title">BKU Keseluruhan (.xlsx/.csv)</div>
+              <div class="drop-desc">Data keseluruhan kas, kontrol total &amp; sumber utama Jasa / Sewa.</div>
+              <div id="statusBku" class="drop-status">Pilih file BKU...</div>
+            </label>
+
+            <label class="drop-box">
+              <input id="inpBhp" type="file" accept=".xlsx,.xls,.csv" hidden />
+              <div class="drop-step">3</div>
+              <div class="drop-title">BHP Persediaan (.xlsx/.csv)</div>
+              <div class="drop-desc">Khusus 5.1.02.01 untuk rincian Persediaan, Format 1–8 &amp; Kartu Barang.</div>
+              <div id="statusBhp" class="drop-status">Pilih file BHP...</div>
+            </label>
+
+            <label class="drop-box">
+              <input id="inpBhm" type="file" accept=".xlsx,.xls,.csv" hidden />
+              <div class="drop-step">4</div>
+              <div class="drop-title">BHM Modal (.xlsx/.csv)</div>
+              <div class="drop-desc">Khusus 5.2 untuk penggolongan KIB B/E &amp; Nomor Seri per unit.</div>
+              <div id="statusBhm" class="drop-status">Pilih file BHM...</div>
+            </label>
+          </div>
+
+          <div id="statusPers" class="muted" style="font-size:12px;margin-top:8px;"></div>
+
+          <div class="action-bar">
+            <button id="btnAutoReconcile" class="btn btn-primary">Jalankan Rekon Otomatis + Nomor Seri KIB</button>
+            <button id="btnResetLocalSeed" class="btn btn-secondary">Reset ke Data Awal Lembaga</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header" style="margin-bottom:8px;">
+            <div>
+              <h3>Kontrol Silang 4 Sumber (BKU vs BHP / Jasa / BHM)</h3>
+              <p>Memastikan rincian Persediaan (BHP), Jasa (BKU), dan Modal (BHM) cocok dengan total belanja BKU.</p>
+            </div>
+          </div>
+          <table class="mini-table">
+            <thead><tr><th>Kelompok Belanja</th><th>Sumber Data Utama</th><th class="num">Nominal Hasil Rekon</th><th class="num">Pembanding BKU</th><th class="num">Selisih</th></tr></thead>
+            <tbody id="dashCrossCheck"></tbody>
+          </table>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3>Ringkasan Penggolongan KIB B &amp; KIB E</h3>
+            <table class="mini-table">
+              <thead><tr><th>Sheet Tujuan</th><th>Aturan</th><th class="num">Total Nilai</th></tr></thead>
+              <tbody id="dashKibBody"></tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <h3>Pindah Device / Cadangan Data</h3>
+            <p class="muted" style="margin-top:0;font-size:12.5px;">
+              Simpan cadangan sebelum berganti perangkat agar isian tidak hilang saat login memakai kode akses yang sama di device lain.
+            </p>
+            <div id="exportResultBox" class="export-box">
+              Terakhir tersimpan: <strong id="lblLastSaved">—</strong>
+            </div>
+            <div class="action-bar" style="margin-top:12px;">
+              <button type="button" id="btnDownloadBackupDash" class="btn btn-primary">Unduh Cadangan (.rekon.json)</button>
+              <label class="btn btn-secondary">
+                Muat Cadangan dari Device Lain
+                <input id="inpRestoreBackupDash" type="file" accept=".json" hidden />
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: IDENTITAS & KODE AKSES -->
+      <section id="tab-identitas" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Identitas Sekolah &amp; Pejabat Penandatangan</h2>
+              <p>Otomatis terpakai di Format 1–8, Kartu Barang, dan Ekspor Excel.</p>
+            </div>
+            <button id="btnSaveIdentitas" class="btn btn-primary">Simpan Identitas</button>
+          </div>
+          <form id="formIdentitas" class="form-grid">
+            <div class="field"><label>Nama Lembaga</label><input name="nama_lembaga" readonly style="background:#f8fafc;" /></div>
+            <div class="field"><label>Kecamatan</label><input name="kecamatan" readonly style="background:#f8fafc;" /></div>
+            <div class="field"><label>NPSN</label><input name="npsn" /></div>
+            <div class="field"><label>Kode Lokasi</label><input name="kode_lokasi" /></div>
+            <div class="field span-2"><label>Alamat Sekolah</label><input name="alamat" /></div>
+            <div class="field"><label>Desa</label><input name="desa" /></div>
+            <div class="field"><label>Tahun Anggaran</label><input name="tahun" type="number" /></div>
+            <div class="field"><label>Tahap</label><input name="tahap" /></div>
+            <div class="field"><label>Periode Laporan</label><input name="periode_label" /></div>
+            <div class="field"><label>Kode Surat</label><input name="kode_surat" /></div>
+            <div class="field"><label>Kode Wilayah</label><input name="kode_wilayah" /></div>
+            <div class="field span-2 form-sep">Penjabat Penandatangan</div>
+            <div class="field"><label>Nama Kepala Sekolah</label><input name="ks_nama" /></div>
+            <div class="field"><label>NIP Kepala Sekolah</label><input name="ks_nip" /></div>
+            <div class="field"><label>Nama Bendahara BOSP</label><input name="bendahara_nama" /></div>
+            <div class="field"><label>NIP Bendahara BOSP</label><input name="bendahara_nip" /></div>
+            <div class="field"><label>Nama Pengurus Barang</label><input name="pengurus_nama" /></div>
+            <div class="field"><label>NIP Pengurus Barang</label><input name="pengurus_nip" /></div>
+            <div class="field span-2"><label>No. SK Pengurus Barang / BASO</label><input name="no_sk_pengurus" /></div>
+            <div class="field"><label>Nama Operator / Pelaksana</label><input name="operator_nama" /></div>
+            <div class="field"><label>NIP Operator / Pelaksana</label><input name="operator_nip" /></div>
+            <div class="field"><label>Tanggal Cetak Resmi</label><input name="tgl_cetak" type="date" /></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Daftar Nama Penerima / Peminta Barang Persediaan</h2>
+              <p>Tambahkan siapa saja guru, operator, atau pegawai yang boleh menerima barang. Daftar ini muncul sebagai pilihan klik di menu <strong>Persediaan</strong> serta di <strong>SPB / BAST Distribusi</strong>.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="btnAddPenerimaMaster" class="btn btn-secondary">+ Tambah Penerima</button>
+              <button type="button" id="btnSavePenerimaMaster" class="btn btn-primary">Simpan Daftar Penerima</button>
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:300px;">
+            <table class="mini-table">
+              <thead>
+                <tr>
+                  <th style="width:42px;">No</th>
+                  <th>Nama Lengkap Penerima</th>
+                  <th>NIP / ID (Opsional)</th>
+                  <th>Jabatan / Unit Pemakai</th>
+                  <th style="width:82px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyPenerimaMaster"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Ubah Kode Akses Lembaga</h2>
+              <p>Kode akses baru tersimpan di perangkat ini dan ikut terbawa saat Anda mengunduh file cadangan <code>.rekon.json</code>.</p>
+            </div>
+          </div>
+          <div class="form-grid" style="max-width:680px;">
+            <div class="field"><label>Kode Akses Lama</label><input id="inpOldCode" type="password" autocomplete="off" /></div>
+            <div class="field"><label>Kode Akses Baru (min. 6 karakter)</label><input id="inpNewCode" type="text" autocomplete="off" placeholder="Misal: AMBULU2026" /></div>
+          </div>
+          <div class="action-bar">
+            <button type="button" id="btnChangeAccessCode" class="btn btn-secondary">Simpan Kode Akses Baru</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PERSEDIAAN -->
+      <section id="tab-persediaan" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Belanja Persediaan (5.1.02.01)</h2>
+              <p>Pilih nama penerima langsung dari daftar (kelola daftar nama di menu <strong>Identitas &amp; Kode Akses</strong>).</p>
+            </div>
+            <input id="searchPers" class="search-input" placeholder="Cari uraian / BPU / toko / pemilik..." />
+          </div>
+          <div class="action-bar" style="margin-top:0;margin-bottom:12px;align-items:center;background:#f8fafc;padding:10px 12px;border-radius:8px;border:1px solid #e2e8f0;">
+            <span style="font-size:12.5px;font-weight:700;color:#334155;">Isi Cepat Penerima:</span>
+            <select id="bulkPenerimaSelect" class="cell-select" style="min-width:220px;"></select>
+            <button type="button" id="btnFillEmptyPenerima" class="btn btn-secondary">Isi Baris Kosong</button>
+            <button type="button" id="btnFillAllPenerima" class="btn btn-primary">Terapkan ke Semua Baris</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>No</th><th>Tgl Kwitansi</th><th>Tgl Nota</th><th>No BPU</th><th>Uraian Barang</th>
+                  <th>Vol</th><th>Satuan</th><th class="num">Harga Satuan</th><th class="num">Total</th>
+                  <th>Nama Toko</th><th>Pemilik Toko</th><th>Penerima</th><th>Tgl Keluar</th><th>Vol Keluar</th><th>Jenis / Kode Barang</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyPers"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: JASA & SEWA -->
+      <section id="tab-jasa" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Belanja Jasa, Sewa &amp; Kursus (5.1.02.02)</h2>
+              <p>Otomatis terkelompokkan sesuai Kode Rekening Kab. Jember.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>No</th><th>Tanggal</th><th>Kode Rekening</th><th>No BPU</th><th>Uraian</th><th>Vol</th><th>Satuan</th><th class="num">Harga</th><th class="num">Jumlah</th><th>Kelompok</th></tr>
+              </thead>
+              <tbody id="tbodyJasa"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="cardPemeliharaan" class="card hidden">
+          <div class="card-header">
+            <div>
+              <h2>Belanja Pemeliharaan (5.1.02.03)</h2>
+              <p>Otomatis terisi ke sheet <code>PEMELIHARAAN</code> pada template resmi LPJ (hanya muncul jika ada transaksi).</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>No</th><th>Tanggal</th><th>Kode Rekening</th><th>No BPU</th><th>Uraian</th><th>Vol</th><th>Satuan</th><th class="num">Harga</th><th class="num">Jumlah</th><th>Kelompok</th><th>Keterangan</th></tr>
+              </thead>
+              <tbody id="tbodyPemeliharaan"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="cardNonPersediaan" class="card hidden">
+          <div class="card-header">
+            <div>
+              <h2>Pakai Habis Non Persediaan (Makan / Minum)</h2>
+              <p>Otomatis terisi ke sheet <code>PAKAI HABIS NON PERSEDIAAN</code> pada template resmi LPJ (hanya muncul jika ada transaksi).</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>No</th><th>Tanggal</th><th>Kode Rekening</th><th>No BPU</th><th>Uraian</th><th>Vol</th><th>Satuan</th><th class="num">Harga</th><th class="num">Jumlah</th><th>Kelompok</th><th>Keterangan (Peserta)</th></tr>
+              </thead>
+              <tbody id="tbodyNonPersediaan"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="cardPerjalananDinas" class="card hidden">
+          <div class="card-header">
+            <div>
+              <h2>Belanja Perjalanan Dinas (5.1.02.04)</h2>
+              <p>Otomatis terisi ke sheet <code>PERJALANAN DINAS</code> pada template resmi LPJ (hanya muncul jika ada transaksi).</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>No</th><th>Tanggal</th><th>Kode Rekening</th><th>No BPU</th><th>Uraian</th><th>Vol</th><th>Satuan</th><th class="num">Harga</th><th class="num">Jumlah</th><th>Kelompok</th><th>Keterangan</th></tr>
+              </thead>
+              <tbody id="tbodyPerjalananDinas"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: MODAL KIB B/E & NOMOR SERI -->
+      <section id="tab-modal" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Belanja Modal KIB B &amp; KIB E + Nomor Seri Unik</h2>
+              <p>Peralatan elektronik &amp; drumband otomatis dipecah per 1 unit dengan nomor seri unik per unit.</p>
+            </div>
+          </div>
+          <div class="filter-bar" id="modalFilters">
+            <button class="chip active" data-kib="ALL">Semua KIB</button>
+            <button class="chip" data-kib="KIB B KAPITALISASI">KIB B Kapitalisasi</button>
+            <button class="chip" data-kib="KIB B TIDAK KAPITALISASI">KIB B Tidak Kapitalisasi</button>
+            <button class="chip" data-kib="KIB E KAPITALISASI">KIB E Kapitalisasi</button>
+            <button class="chip" data-kib="KIB E TIDAK KAPITALISASI">KIB E Tidak Kapitalisasi</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Sheet KIB</th><th>No</th><th>Tgl</th><th>No BPU</th><th>Uraian</th><th>Merk</th><th>Nomor Seri (Per Unit)</th><th class="num">Harga</th><th>Jenis Aset</th></tr>
+              </thead>
+              <tbody id="tbodyModal"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: MENU CETAK FORMAT 1 - 8 & KARTU BARANG -->
+      <section id="tab-cetak" class="tab-panel">
+        <div class="card cetak-controls no-print">
+          <div id="cetakFormatTabs" class="format-tabs"></div>
+          <div class="cetak-toolbar">
+            <div class="cetak-filter-group">
+              <label class="cetak-filter-label">Periode
+                <select id="cetakPeriodSelect">
+                  <option value="SEMUA">Semua Periode Aktif</option>
+                  <option value="THP_1">Tahap I (Jan - Jun)</option>
+                  <option value="THP_2">Tahap II (Jul - Des)</option>
+                  <option value="01">Januari</option>
+                  <option value="02">Februari</option>
+                  <option value="03">Maret</option>
+                  <option value="04">April</option>
+                  <option value="05">Mei</option>
+                  <option value="06">Juni</option>
+                  <option value="07">Juli</option>
+                  <option value="08">Agustus</option>
+                  <option value="09">September</option>
+                  <option value="10">Oktober</option>
+                  <option value="11">November</option>
+                  <option value="12">Desember</option>
+                </select>
+              </label>
+              <div id="cetakSubFilterWrap" class="cetak-filter-group"></div>
+              <label class="cetak-filter-label">Kertas
+                <select id="cetakPaperSize">
+                  <option value="F4">F4 (215 × 330 mm)</option>
+                  <option value="A4">A4 (210 × 297 mm)</option>
+                </select>
+              </label>
+              <label class="cetak-filter-label">Orientasi
+                <select id="cetakOrientation">
+                  <option value="landscape">Landscape</option>
+                  <option value="portrait">Portrait</option>
+                </select>
+              </label>
+            </div>
+            <div class="cetak-filter-group">
+              <button type="button" id="btnCetakRefresh" class="btn">Muat Ulang</button>
+              <button type="button" id="btnCetakPrintPdf" class="btn btn-primary">Cetak / Simpan PDF</button>
+            </div>
+          </div>
+          <div id="cetakSummaryInfo" class="cetak-summary-strip"></div>
+        </div>
+        <div id="cetakPreviewStage" class="print-preview-stage"></div>
+      </section>
+
+      <!-- TAB 7: UPDATE APLIKASI -->
+      <section id="tab-update" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Pembaruan Aplikasi (Online)</h2>
+              <p>Cek apakah ada fitur baru, pembaruan rumus ARKAS, atau perbaikan template LPJ terbaru dari developer.</p>
+            </div>
+            <button type="button" id="btnUpdateCheckNow" class="btn btn-secondary">Cek Pembaruan Sekarang</button>
+          </div>
+          <div class="dashboard-two-col">
+            <div>
+              <table class="mini-table">
+                <tbody>
+                  <tr><td>Mode Aplikasi</td><td><strong id="updModeLabel">Memeriksa...</strong></td></tr>
+                  <tr><td>Versi Terpasang</td><td><strong id="updCurrentVersion">v1.0.0</strong></td></tr>
+                  <tr><td>Versi Terbaru Server</td><td><strong id="updLatestVersion">—</strong></td></tr>
+                  <tr><td>Status Pembaruan</td><td><strong id="updStatusLabel">Belum dicek</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;justify-content:space-between;">
+              <div id="updNotesBox" class="export-box" style="margin:0;">
+                Klik <strong>Cek Pembaruan Sekarang</strong> untuk memeriksa ketersediaan versi baru.
+              </div>
+              <div class="action-bar" style="margin-top:0;">
+                <button type="button" id="btnUpdateApplyOnline" class="btn btn-primary hidden">Pasang Update Sekarang</button>
+                <a id="btnUpdateDownloadExe" class="btn btn-secondary hidden" target="_blank" rel="noopener">Unduh Installer Baru (.exe)</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Update Offline dari File ZIP (WhatsApp / Flashdisk)</h2>
+              <p>Jika laptop sekolah sedang offline atau Anda menerima file <code>rekon-app-update-x.y.z.zip</code> dari grup WhatsApp operator, pasang langsung di sini tanpa install ulang penuh.</p>
+            </div>
+            <label class="btn btn-primary" style="cursor:pointer;">
+              Pilih File Update (.zip)
+              <input id="inpOfflineUpdateZip" type="file" accept=".zip" hidden />
+            </label>
+          </div>
+          <div id="updOfflineStatus" class="muted" style="font-size:12.5px;">
+            Catatan: Pemasangan pembaruan otomatis ke folder aplikasi berjalan pada aplikasi desktop hasil install (<code>REKON BOSP AMBULU.exe</code>). Data lembaga tetap aman.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Pengaman Data Sekolah Sebelum Update</h2>
+              <p>Data Anda tersimpan otomatis di profil lokal aplikasi, namun sangat disarankan menyimpan cadangan sebelum memperbarui aplikasi.</p>
+            </div>
+            <button type="button" id="btnDownloadBackupUpdate" class="btn btn-secondary">Unduh Cadangan Data (.rekon.json)</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Aturan Kapitalisasi -->
+  <div id="modalRules" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Aturan Penggolongan KIB B &amp; KIB E (Perbup Jember No. 26 Tahun 2015)</h3>
+        <button class="modal-close" data-close="modalRules">&times;</button>
+      </div>
+      <div class="modal-body">
+        <table class="mini-table">
+          <thead><tr><th>Kelompok Barang</th><th>Batas Kapitalisasi Minimum</th><th>Target Sheet</th></tr></thead>
+          <tbody>
+            <tr><td>Peralatan Kantor &amp; Mebeler (Kipas Angin, Meja, Kursi, Papan Tulis)</td><td><strong>Rp 300.000</strong> per unit</td><td><code>KIB B KAPITALISASI</code></td></tr>
+            <tr><td>Komputer / TIK / Alat Peraga Kesenian / Drumband / Keyboard / Sound System</td><td><strong>Rp 500.000</strong> per unit</td><td><code>KIB B KAPITALISASI</code></td></tr>
+            <tr><td>Alat Studio / Komunikasi</td><td><strong>Rp 1.000.000</strong> per unit</td><td><code>KIB B KAPITALISASI</code></td></tr>
+            <tr><td>Buku Perpustakaan Sekolah (<code>5.2.05.01.*</code>)</td><td><strong>Rp 100.000</strong> per eks/judul</td><td><code>KIB E KAPITALISASI</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Panduan Contoh Kolom Template -->
+  <div id="modalTemplateGuide" class="modal hidden">
+    <div class="modal-card" style="max-width:860px;">
+      <div class="modal-head">
+        <h3>Panduan Format &amp; Contoh Kolom Template Resmi ARKAS</h3>
+        <button class="modal-close" data-close="modalTemplateGuide">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:14px;">
+        <p class="muted" style="margin:0;">
+          Jika sekolah sudah memiliki file export Excel asli dari ARKAS yang susunan kolomnya sesuai tabel di bawah ini, silakan langsung unggah file ARKAS tersebut tanpa perlu menyalin ulang.
+        </p>
+
+        <div>
+          <strong>1. Format RKAS Triwulan (Kode Rekening <code>5.x</code> di Kolom B — Acuan Vol, Satuan &amp; Tarif)</strong>
+          <table class="mini-table" style="margin-top:6px;">
+            <thead><tr><th>A: No</th><th>B: Kode Rekening</th><th>C: Kd Prog</th><th>D: Uraian</th><th>E: Volume</th><th>F: Satuan</th><th>G: Tarif</th><th>H: Jumlah</th><th>I–L: TW 1–4</th></tr></thead>
+            <tbody><tr><td>22.</td><td>5.2.05.02.01.0001</td><td>03.03.07.</td><td>KEYBOARD-CASIO CTK-700</td><td>2</td><td>unit</td><td>2.000.000</td><td>4.000.000</td><td>0 | 0 | 0 | 4jt</td></tr></tbody>
+          </table>
+        </div>
+
+        <div>
+          <strong>2. Format BKU (8 Kolom — Data Keseluruhan &amp; Acuan Belanja Jasa 5.1.02.02)</strong>
+          <table class="mini-table" style="margin-top:6px;">
+            <thead><tr><th>A: Tanggal</th><th>B: Kd Kegiatan</th><th>C: Kode Rekening</th><th>D: No. Bukti</th><th>E: Uraian</th><th>F: Terima</th><th>G: Keluar</th><th>H: Saldo</th></tr></thead>
+            <tbody><tr><td>13-08-2026</td><td>06.07.01.</td><td>5.1.02.02.01.0061</td><td>BPU194</td><td>Tagihan Listrik Prabayar</td><td>0</td><td>203.000</td><td>117.998.223</td></tr></tbody>
+          </table>
+        </div>
+
+        <div>
+          <strong>3. Format BHP Per-BPU / Persediaan (5.1.02.01 → Tanggal Nota, Nama Toko &amp; Pemilik Lengkap)</strong>
+          <table class="mini-table" style="margin-top:6px;">
+            <thead><tr><th>A: Tgl Kwitansi</th><th>B: Tgl Nota</th><th>D: Kd Rek</th><th>E: No. Bukti</th><th>G: Uraian Barang</th><th>H: Jml</th><th>I: Hrg Sat</th><th>J: Realisasi</th><th>K: Nama Toko</th><th>L: Pemilik Toko</th></tr></thead>
+            <tbody><tr><td>2026-08-13</td><td>2026-07-14</td><td>5.1.02.01.01.0027</td><td>BPU196</td><td>Materai 10.000</td><td>25</td><td>12.000</td><td>300.000</td><td>TUGU PLURU</td><td>Eko Santoso</td></tr></tbody>
+          </table>
+        </div>
+
+        <div>
+          <strong>4. Format BHM (Barang Modal / Aset 5.2 → KIB B &amp; KIB E + Nomor Seri Unik)</strong>
+          <table class="mini-table" style="margin-top:6px;">
+            <thead><tr><th>A: Tanggal</th><th>C: Kode Rekening</th><th>D: No. Bukti</th><th>F: Nama Barang Modal</th><th>G: Jml Barang</th><th>H: Harga Satuan</th><th>I: Realisasi</th><th>J: Merk (Ops.)</th></tr></thead>
+            <tbody><tr><td>05-10-2026</td><td>5.2.05.02.01.0001</td><td>BPU335</td><td>KEYBOARD-CASIO, CTK-700</td><td>1</td><td>2.000.000</td><td>2.000.000</td><td>Casio CTK-700</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="data/ambulu_bundle.js"></script>
+  <script src="js/ambulu-store.js"></script>
+  <script src="js/reconciler-browser.js"></script>
+  <script src="js/print-templates.js"></script>
+  <script src="js/print-menu.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

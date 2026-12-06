@@ -1,0 +1,81 @@
+{
+  "name": "rekon-bosp-ambulu",
+  "version": "1.0.0",
+  "description": "Aplikasi Rekonsiliasi BOSP Khusus 40 SDN Kecamatan Ambulu (Login Kode Akses + LocalStorage Portable + Format 1-8 & Kartu Barang)",
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "node server.js",
+    "desktop": "electron .",
+    "build:win": "electron-builder --win --x64 --publish never",
+    "build:lite": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_lite.ps1",
+    "test": "node tests/verify.js"
+  },
+  "updateConfig": {
+    "githubOwner": "titinrusmawati32-byte",
+    "githubRepo": "rknhebatambulu"
+  },
+  "build": {
+    "appId": "id.go.jemberkab.ambulu.rekonbosp",
+    "productName": "REKON BOSP AMBULU",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron-main.js",
+      "server.js",
+      "lib/**/*",
+      "public/**/*",
+      "data/**/*",
+      "build/**/*",
+      "!exports/**/*",
+      "!dist/**/*",
+      "!tests/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "templates",
+        "to": "templates"
+      },
+      {
+        "from": "scripts",
+        "to": "scripts"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "REKON BOSP AMBULU",
+      "artifactName": "REKON-BOSP-AMBULU-Setup-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "titinrusmawati32-byte",
+        "repo": "rknhebatambulu"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  }
+}
