@@ -31,7 +31,9 @@ Copy-Item -Path (Join-Path $Root "server.js") -Destination $AppDir -Force
 Copy-Item -Path (Join-Path $Root "package.json") -Destination $AppDir -Force
 Copy-Item -Path (Join-Path $Root "lib") -Destination (Join-Path $AppDir "lib") -Recurse -Force
 Copy-Item -Path (Join-Path $Root "public") -Destination (Join-Path $AppDir "public") -Recurse -Force
-Copy-Item -Path (Join-Path $Root "data") -Destination (Join-Path $AppDir "data") -Recurse -Force
+if (Test-Path (Join-Path $Root "data")) {
+    Copy-Item -Path (Join-Path $Root "data") -Destination (Join-Path $AppDir "data") -Recurse -Force
+}
 Copy-Item -Path (Join-Path $Root "templates") -Destination (Join-Path $AppDir "templates") -Recurse -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $AppDir "scripts") | Out-Null
 Copy-Item -Path (Join-Path $Root "scripts\export_template.ps1") -Destination (Join-Path $AppDir "scripts\export_template.ps1") -Force
@@ -72,6 +74,9 @@ if (-not $Makensis -and (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")
 }
 if (-not $Makensis -and (Test-Path "$env:ProgramFiles\NSIS\makensis.exe")) {
     $Makensis = "$env:ProgramFiles\NSIS\makensis.exe"
+}
+if (-not $Makensis -and (Test-Path "C:\ProgramData\chocolatey\bin\makensis.exe")) {
+    $Makensis = "C:\ProgramData\chocolatey\bin\makensis.exe"
 }
 if (-not $Makensis -and (Test-Path "$env:LOCALAPPDATA\electron-builder\Cache")) {
     $Makensis = Get-ChildItem "$env:LOCALAPPDATA\electron-builder\Cache" -Recurse -Filter "makensis.exe" | Select-Object -First 1 -ExpandProperty FullName
