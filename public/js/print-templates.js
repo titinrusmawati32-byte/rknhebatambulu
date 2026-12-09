@@ -491,34 +491,34 @@ window.PrintTemplates = (function () {
         ${renderRincianHeader(s, ['RINCIAN BEBAN BARANG PERSEDIAAN DARI DANA BOS'])}
         <table class="print-table rincian-compact">
           <thead>
-            <tr>
-              <th rowspan="2">No. Urut</th>
-              <th rowspan="2">Kode Rekening Belanja</th>
-              <th rowspan="2">Kelompok Rekening Belanja</th>
-              <th rowspan="2">Sub Kelompok Rekening Belanja</th>
-              <th rowspan="2">Tanggal Bukti Kwitansi</th>
-              <th rowspan="2">No. Bukti Kwitansi</th>
-              <th rowspan="2">Nama Persediaan</th>
-              <th rowspan="2">Jumlah Barang</th>
-              <th rowspan="2">Satuan Barang</th>
-              <th>Harga Satuan</th>
-              <th>Harga</th>
-              <th>Jumlah Harga Sesuai Nota/Kuitansi</th>
-              <th>Diluar Beban Persediaan</th>
-              <th rowspan="2">Keterangan</th>
-              <th>Jenis Barang</th>
-              <th rowspan="2">Kode Barang Aset Lancar</th>
-              <th rowspan="2">Sisa Stok Barang (Jumlah Unit) per tanggal ${esc(dateIndo(ds.printDate))}</th>
+            <tr style="background:#ffff00;color:#000">
+              <th rowspan="2" style="background:#ffff00">No. Urut</th>
+              <th rowspan="2" style="background:#ffff00">Kode Rekening Belanja</th>
+              <th rowspan="2" style="background:#ffff00">Kelompok Rekening Belanja</th>
+              <th rowspan="2" style="background:#ffff00">Sub Kelompok Rekening Belanja</th>
+              <th rowspan="2" style="background:#ffff00">Tanggal Bukti Kwitansi</th>
+              <th rowspan="2" style="background:#ffff00">No. Bukti Kwitansi</th>
+              <th rowspan="2" style="background:#ffff00">Nama Persediaan</th>
+              <th rowspan="2" style="background:#ffff00">Jumlah Barang</th>
+              <th rowspan="2" style="background:#ffff00">Satuan Barang</th>
+              <th style="background:#ffff00">Harga Satuan</th>
+              <th style="background:#ffff00">Harga</th>
+              <th style="background:#ffff00">Jumlah Harga Sesuai Nota/Kuitansi</th>
+              <th style="background:#ffff00">Diluar Beban Persediaan</th>
+              <th rowspan="2" style="background:#ffff00">Keterangan</th>
+              <th style="background:#bdd7ee">Jenis Barang</th>
+              <th rowspan="2" style="background:#bdd7ee">Kode Barang Aset Lancar</th>
+              <th rowspan="2" style="background:#f4b084">Sisa Stok Barang (Jumlah Unit) per tanggal ${esc(dateIndo(ds.printDate))}</th>
             </tr>
-            <tr>
-              <th>(Rp)</th>
-              <th>(Rp)</th>
-              <th>(Rp)</th>
-              <th>(Rp)</th>
-              <th>(Kode Aset Lancar)</th>
+            <tr style="color:#000">
+              <th style="background:#ffff00">(Rp)</th>
+              <th style="background:#ffff00">(Rp)</th>
+              <th style="background:#ffff00">(Rp)</th>
+              <th style="background:#ffff00">(Rp)</th>
+              <th style="background:#bdd7ee;color:#c00000">(Kode Aset Lancar)</th>
             </tr>
-            <tr class="sub-hdr">
-              <th>a</th><th>b</th><th>c</th><th>d</th><th>e</th><th>f</th><th>g</th><th>h</th><th>i</th><th>j</th><th>k = (h x j)</th><th>l</th><th>m</th><th>n</th><th>o</th><th>p</th><th>q</th>
+            <tr class="sub-hdr" style="color:#000">
+              <th style="background:#ffcc00">a</th><th style="background:#ffcc00">b</th><th style="background:#ffc000">c</th><th style="background:#ffc000">d</th><th style="background:#ffcc00">e</th><th style="background:#ffcc00">f</th><th style="background:#ffcc00">g</th><th style="background:#ffcc00">h</th><th style="background:#ffcc00">i</th><th style="background:#ffcc00">j</th><th style="background:#ffcc00">k = (h x j)</th><th style="background:#ffcc00">l</th><th style="background:#ffcc00">m</th><th style="background:#ffcc00">n</th><th style="background:#00b0f0">o</th><th style="background:#00b0f0">p</th><th style="background:#ff6600">q</th>
             </tr>
           </thead>
           <tbody>
@@ -582,26 +582,26 @@ window.PrintTemplates = (function () {
         ${renderRincianHeader(s, ['RINCIAN BEBAN JASA KANTOR, SEWA, DAN KURSUS/PELATIHAN DARI DANA BOS'])}
         <table class="print-table rincian-compact">
           <thead>
-            <tr>
-              <th rowspan="2">No. Urut</th>
-              <th rowspan="2">Kode Rekening Belanja</th>
-              <th rowspan="2">Kelompok Rekening Belanja</th>
-              <th rowspan="2">Sub Kelompok Rekening Belanja</th>
-              <th rowspan="2">Tanggal Bukti Kwitansi / Transaksi</th>
-              <th rowspan="2">No. Bukti Kwitansi</th>
-              <th rowspan="2">Nama Jasa</th>
-              <th rowspan="2">Jumlah</th>
-              <th rowspan="2">Satuan</th>
-              <th>Harga Satuan</th>
-              <th>Harga</th>
-              <th rowspan="2">Keterangan</th>
+            <tr style="background:#ffff00;color:#000">
+              <th rowspan="2" style="background:#ffff00">No. Urut</th>
+              <th rowspan="2" style="background:#ffff00">Kode Rekening Belanja</th>
+              <th rowspan="2" style="background:#ffff00">Kelompok Rekening Belanja</th>
+              <th rowspan="2" style="background:#ffff00">Sub Kelompok Rekening Belanja</th>
+              <th rowspan="2" style="background:#ffff00">Tanggal Bukti Kwitansi / Transaksi</th>
+              <th rowspan="2" style="background:#ffff00">No. Bukti Kwitansi</th>
+              <th rowspan="2" style="background:#ffff00">Nama Jasa</th>
+              <th rowspan="2" style="background:#ffff00">Jumlah</th>
+              <th rowspan="2" style="background:#ffff00">Satuan</th>
+              <th style="background:#ffff00">Harga Satuan</th>
+              <th style="background:#ffff00">Harga</th>
+              <th rowspan="2" style="background:#ffff00">Keterangan</th>
             </tr>
-            <tr>
-              <th>(Rp)</th>
-              <th>(Rp)</th>
+            <tr style="color:#000">
+              <th style="background:#ffff00">(Rp)</th>
+              <th style="background:#ffff00">(Rp)</th>
             </tr>
-            <tr class="sub-hdr">
-              <th>a</th><th>b</th><th>c</th><th>d</th><th>e</th><th>f</th><th>g</th><th>h</th><th>i</th><th>j</th><th>k = (h x j)</th><th>l</th>
+            <tr class="sub-hdr" style="color:#000">
+              <th style="background:#ffcc00">a</th><th style="background:#ffcc00">b</th><th style="background:#ffc000">c</th><th style="background:#ffc000">d</th><th style="background:#ffcc00">e</th><th style="background:#ffcc00">f</th><th style="background:#ffcc00">g</th><th style="background:#ffcc00">h</th><th style="background:#ffcc00">i</th><th style="background:#ffcc00">j</th><th style="background:#ffcc00">k = (h x j)</th><th style="background:#ffcc00">l</th>
             </tr>
           </thead>
           <tbody>
@@ -671,38 +671,38 @@ window.PrintTemplates = (function () {
         ${renderRincianHeader(s, ['RINCIAN BEBAN PEROLEHAN ASET TETAP', `${targetSheet} DARI DANA BOS`])}
         <table class="print-table rincian-compact">
           <thead>
-            <tr>
-              <th rowspan="2">No. Urut</th>
-              <th rowspan="2">Kode Rekening Belanja</th>
-              <th rowspan="2">Kelompok Rekening Belanja</th>
-              <th rowspan="2">Sub Kelompok Rekening Belanja</th>
-              <th rowspan="2">Tanggal Bukti Kwitansi</th>
-              <th rowspan="2">No. Bukti Nota/Kwitansi</th>
-              <th rowspan="2">Nama Barang Sesuai PERMENDAGRI 108</th>
-              <th rowspan="2">Nama Barang/Jenis Barang</th>
-              <th rowspan="2">Merk/ Type</th>
-              <th rowspan="2">Bahan</th>
-              <th rowspan="2">Tahun Pembuatan</th>
-              <th rowspan="2">Nomor Seri</th>
-              <th rowspan="2">Kondisi Barang</th>
-              <th rowspan="2">Jumlah Barang</th>
-              <th rowspan="2">Satuan Barang</th>
-              <th rowspan="2">Harga Satuan</th>
-              <th>Harga (Rp)</th>
-              <th>Jumlah Harga Sesuai Nota/Kuitansi</th>
-              <th>Diluar Beban Aset</th>
-              <th rowspan="2">Keterangan</th>
-              <th>Jenis Barang</th>
-              <th rowspan="2">Kode Barang</th>
+            <tr style="background:#9999ff;color:#000">
+              <th rowspan="2" style="background:#9999ff">No. Urut</th>
+              <th rowspan="2" style="background:#9999ff">Kode Rekening Belanja</th>
+              <th rowspan="2" style="background:#9999ff">Kelompok Rekening Belanja</th>
+              <th rowspan="2" style="background:#9999ff">Sub Kelompok Rekening Belanja</th>
+              <th rowspan="2" style="background:#9999ff">Tanggal Bukti Kwitansi</th>
+              <th rowspan="2" style="background:#9999ff">No. Bukti Nota/Kwitansi</th>
+              <th rowspan="2" style="background:#fce4d6">Nama Barang Sesuai PERMENDAGRI 108</th>
+              <th rowspan="2" style="background:#9999ff">Nama Barang/Jenis Barang</th>
+              <th rowspan="2" style="background:#9999ff">Merk/ Type</th>
+              <th rowspan="2" style="background:#9999ff">Bahan</th>
+              <th rowspan="2" style="background:#9999ff">Tahun Pembuatan</th>
+              <th rowspan="2" style="background:#9999ff">Nomor Seri</th>
+              <th rowspan="2" style="background:#9999ff">Kondisi Barang</th>
+              <th rowspan="2" style="background:#9999ff">Jumlah Barang</th>
+              <th rowspan="2" style="background:#9999ff">Satuan Barang</th>
+              <th rowspan="2" style="background:#9999ff">Harga Satuan</th>
+              <th style="background:#9999ff">Harga (Rp)</th>
+              <th style="background:#9999ff">Jumlah Harga Sesuai Nota/Kuitansi</th>
+              <th style="background:#9999ff">Diluar Beban Aset</th>
+              <th rowspan="2" style="background:#9999ff">Keterangan</th>
+              <th style="background:#9999ff">Jenis Barang</th>
+              <th rowspan="2" style="background:#9999ff">Kode Barang</th>
             </tr>
-            <tr>
-              <th>(Rp)</th>
-              <th>(Rp)</th>
-              <th>(Rp)</th>
-              <th>(Kode Aset Tetap)</th>
+            <tr style="background:#9999ff;color:#000">
+              <th style="background:#9999ff">(Rp)</th>
+              <th style="background:#9999ff">(Rp)</th>
+              <th style="background:#9999ff">(Rp)</th>
+              <th style="background:#9999ff">(Kode Aset Tetap)</th>
             </tr>
-            <tr class="sub-hdr">
-              <th>a</th><th>b</th><th>c</th><th>d</th><th>e</th><th>f</th><th>g</th><th>h</th><th>i</th><th>j</th><th>k</th><th>l</th><th>m</th><th>n</th><th>o</th><th>p</th><th>q = (n x p)</th><th>r</th><th>s</th><th>t</th><th>u</th><th>v</th>
+            <tr class="sub-hdr" style="background:#6666ff;color:#fff">
+              <th style="background:#6666ff;color:#fff">a</th><th style="background:#6666ff;color:#fff">b</th><th style="background:#6666ff;color:#fff">c</th><th style="background:#6666ff;color:#fff">d</th><th style="background:#6666ff;color:#fff">e</th><th style="background:#6666ff;color:#fff">f</th><th style="background:#6666ff;color:#fff">g</th><th style="background:#6666ff;color:#fff">h</th><th style="background:#6666ff;color:#fff">i</th><th style="background:#6666ff;color:#fff">j</th><th style="background:#6666ff;color:#fff">k</th><th style="background:#6666ff;color:#fff">l</th><th style="background:#6666ff;color:#fff">m</th><th style="background:#6666ff;color:#fff">n</th><th style="background:#6666ff;color:#fff">o</th><th style="background:#6666ff;color:#fff">p</th><th style="background:#6666ff;color:#fff">q = (n x p)</th><th style="background:#6666ff;color:#fff">r</th><th style="background:#6666ff;color:#fff">s</th><th style="background:#6666ff;color:#fff">t</th><th style="background:#6666ff;color:#fff">u</th><th style="background:#6666ff;color:#fff">v</th>
             </tr>
           </thead>
           <tbody>
@@ -770,37 +770,37 @@ window.PrintTemplates = (function () {
         ${renderRincianHeader(s, ['RINCIAN BEBAN PEROLEHAN ASET TETAP', `${targetSheet} DARI DANA BOS`])}
         <table class="print-table rincian-compact">
           <thead>
-            <tr>
-              <th rowspan="2">No. Urut</th>
-              <th rowspan="2">Kode Rekening Belanja</th>
-              <th rowspan="2">Kelompok Rekening Belanja</th>
-              <th rowspan="2">Sub Kelompok Rekening Belanja</th>
-              <th rowspan="2">Tanggal Bukti Kwitansi</th>
-              <th rowspan="2">No. Bukti Nota/Kwitansi</th>
-              <th rowspan="2">Nama Barang Sesuai PERMENDAGRI 108</th>
-              <th rowspan="2">Nama Barang/Jenis Barang</th>
-              <th rowspan="2">Judul</th>
-              <th rowspan="2">Pencipta</th>
-              <th rowspan="2">Bahan</th>
-              <th rowspan="2">Kondisi Barang</th>
-              <th rowspan="2">Jumlah Barang</th>
-              <th rowspan="2">Satuan Barang</th>
-              <th rowspan="2">Harga Satuan</th>
-              <th>Harga (Rp)</th>
-              <th>Jumlah Harga Sesuai Nota/Kuitansi</th>
-              <th>Diluar Beban Aset</th>
-              <th rowspan="2">Keterangan</th>
-              <th>Jenis Barang</th>
-              <th rowspan="2">Kode Barang</th>
+            <tr style="background:#9999ff;color:#000">
+              <th rowspan="2" style="background:#9999ff">No. Urut</th>
+              <th rowspan="2" style="background:#9999ff">Kode Rekening Belanja</th>
+              <th rowspan="2" style="background:#9999ff">Kelompok Rekening Belanja</th>
+              <th rowspan="2" style="background:#9999ff">Sub Kelompok Rekening Belanja</th>
+              <th rowspan="2" style="background:#9999ff">Tanggal Bukti Kwitansi</th>
+              <th rowspan="2" style="background:#9999ff">No. Bukti Nota/Kwitansi</th>
+              <th rowspan="2" style="background:#fce4d6">Nama Barang Sesuai PERMENDAGRI 108</th>
+              <th rowspan="2" style="background:#9999ff">Nama Barang/Jenis Barang</th>
+              <th rowspan="2" style="background:#9999ff">Judul</th>
+              <th rowspan="2" style="background:#9999ff">Pencipta</th>
+              <th rowspan="2" style="background:#9999ff">Bahan</th>
+              <th rowspan="2" style="background:#9999ff">Kondisi Barang</th>
+              <th rowspan="2" style="background:#9999ff">Jumlah Barang</th>
+              <th rowspan="2" style="background:#9999ff">Satuan Barang</th>
+              <th rowspan="2" style="background:#9999ff">Harga Satuan</th>
+              <th style="background:#9999ff">Harga (Rp)</th>
+              <th style="background:#9999ff">Jumlah Harga Sesuai Nota/Kuitansi</th>
+              <th style="background:#9999ff">Diluar Beban Aset</th>
+              <th rowspan="2" style="background:#9999ff">Keterangan</th>
+              <th style="background:#9999ff">Jenis Barang</th>
+              <th rowspan="2" style="background:#9999ff">Kode Barang</th>
             </tr>
-            <tr>
-              <th>(Rp)</th>
-              <th>(Rp)</th>
-              <th>(Rp)</th>
-              <th>(Kode Aset Tetap)</th>
+            <tr style="background:#9999ff;color:#000">
+              <th style="background:#9999ff">(Rp)</th>
+              <th style="background:#9999ff">(Rp)</th>
+              <th style="background:#9999ff">(Rp)</th>
+              <th style="background:#9999ff">(Kode Aset Tetap)</th>
             </tr>
-            <tr class="sub-hdr">
-              <th>a</th><th>b</th><th>c</th><th>d</th><th>e</th><th>f</th><th>g</th><th>h</th><th>i</th><th>j</th><th>k</th><th>l</th><th>m</th><th>n</th><th>o</th><th>p = (m x o)</th><th>q</th><th>r</th><th>s</th><th>t</th><th>u</th>
+            <tr class="sub-hdr" style="background:#6666ff;color:#fff">
+              <th style="background:#6666ff;color:#fff">a</th><th style="background:#6666ff;color:#fff">b</th><th style="background:#6666ff;color:#fff">c</th><th style="background:#6666ff;color:#fff">d</th><th style="background:#6666ff;color:#fff">e</th><th style="background:#6666ff;color:#fff">f</th><th style="background:#6666ff;color:#fff">g</th><th style="background:#6666ff;color:#fff">h</th><th style="background:#6666ff;color:#fff">i</th><th style="background:#6666ff;color:#fff">j</th><th style="background:#6666ff;color:#fff">k</th><th style="background:#6666ff;color:#fff">l</th><th style="background:#6666ff;color:#fff">m</th><th style="background:#6666ff;color:#fff">n</th><th style="background:#6666ff;color:#fff">o</th><th style="background:#6666ff;color:#fff">p = (m x o)</th><th style="background:#6666ff;color:#fff">q</th><th style="background:#6666ff;color:#fff">r</th><th style="background:#6666ff;color:#fff">s</th><th style="background:#6666ff;color:#fff">t</th><th style="background:#6666ff;color:#fff">u</th>
             </tr>
           </thead>
           <tbody>
