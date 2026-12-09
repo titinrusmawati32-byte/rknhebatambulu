@@ -35,7 +35,7 @@
         </div>
 
         <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;">Masuk ke Data Lembaga</button>
-        <div id="loginErrorMsg" class="muted" style="color:#dc2626;font-size:12.5px;display:none;"></div>
+        <div id="loginErrorMsg" class="login-error-msg" style="display:none;"></div>
       </form>
 
       <div class="login-note">
@@ -47,56 +47,86 @@
 
   <!-- Workspace App Shell -->
   <div id="appShell" class="app-shell hidden">
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-badge">RA</div>
-        <div>
-          <div class="brand-title">REKON AMBULU</div>
-          <div class="brand-sub">40 SDN Kec. Ambulu</div>
+    <aside id="appSidebar" class="sidebar">
+      <div class="side-top-row">
+        <div class="brand">
+          <div class="brand-badge">RA</div>
+          <div class="nav-label">
+            <div class="brand-title">REKON AMBULU</div>
+            <div class="brand-sub">40 SDN Kec. Ambulu</div>
+          </div>
         </div>
+        <button type="button" id="btnToggleSidebar" class="btn-collapse-side" title="Ciutkan / Lebarkan Sidebar">⇄</button>
       </div>
 
-      <div class="active-school-box">
-        <div id="sideSchoolName" class="active-school-box-title">—</div>
-        <div id="sideSchoolMeta" class="active-school-box-meta">—</div>
-        <div id="sideStorageInfo" class="active-school-box-meta" style="color:#a7f3d0;margin-top:6px;">Tersimpan di localStorage</div>
-        <div class="sync-actions-col">
-          <button type="button" id="btnDownloadBackupSide" class="btn-sync-side">Unduh Cadangan (.rekon.json)</button>
-          <label class="btn-sync-side" style="display:block;">
-            Muat dari Device Lain (.json)
-            <input id="inpRestoreBackupSide" type="file" accept=".json" hidden />
-          </label>
-          <button type="button" id="btnLogoutSide" class="btn-sync-side btn-logout">Keluar / Ganti Sekolah</button>
-        </div>
+      <div class="side-search-wrap" title="Cari menu">
+        <span class="side-search-ico">🔍</span>
+        <input id="sidebarMenuSearch" type="text" placeholder="Cari menu..." class="side-search-input nav-label" autocomplete="off" />
       </div>
 
       <nav class="nav-menu">
-        <button class="nav-item active" data-tab="dashboard">
-          <span class="nav-dot"></span>Dashboard &amp; Otomatisasi
+        <button class="nav-item active" data-tab="dashboard" title="Dashboard &amp; Otomatisasi">
+          <span class="nav-ico">⊞</span>
+          <span class="nav-label">Dashboard</span>
         </button>
-        <button class="nav-item" data-tab="identitas">
-          <span class="nav-dot"></span>Identitas &amp; Kode Akses
+        <button class="nav-item" data-tab="identitas" title="Identitas &amp; Kode Akses">
+          <span class="nav-ico">🏫</span>
+          <span class="nav-label">Identitas &amp; Logo</span>
         </button>
-        <button class="nav-item" data-tab="persediaan">
-          <span class="nav-dot"></span>Persediaan <span id="badgePers" class="pill-count">0</span>
+        <button class="nav-item" data-tab="persediaan" title="Persediaan">
+          <span class="nav-ico">📦</span>
+          <span class="nav-label">Persediaan</span>
+          <span id="badgePers" class="pill-count nav-label">0</span>
         </button>
-        <button class="nav-item" data-tab="jasa">
-          <span class="nav-dot"></span>Jasa &amp; Sewa <span id="badgeJasa" class="pill-count">0</span>
+        <button class="nav-item" data-tab="jasa" title="Jasa &amp; Sewa">
+          <span class="nav-ico">🧾</span>
+          <span class="nav-label">Jasa &amp; Sewa</span>
+          <span id="badgeJasa" class="pill-count nav-label">0</span>
         </button>
-        <button class="nav-item" data-tab="modal">
-          <span class="nav-dot"></span>Modal KIB B/E &amp; Seri <span id="badgeModal" class="pill-count">0</span>
+        <button class="nav-item" data-tab="modal" title="Modal KIB B/E &amp; Seri">
+          <span class="nav-ico">💻</span>
+          <span class="nav-label">Modal KIB B/E</span>
+          <span id="badgeModal" class="pill-count nav-label">0</span>
         </button>
-        <button class="nav-item" data-tab="cetak">
-          <span class="nav-dot"></span>Cetak Format 1–8 &amp; Kartu
+        <button class="nav-item" data-tab="cetak" title="Cetak Format 1–8 &amp; Kartu">
+          <span class="nav-ico">🖨️</span>
+          <span class="nav-label">Cetak Format 1–8</span>
         </button>
-        <button class="nav-item" data-tab="update">
-          <span class="nav-dot"></span>Update Aplikasi <span id="badgeUpdate" class="pill-count hidden" style="background:#f59e0b;color:#111827;">Baru</span>
+        <button class="nav-item" data-tab="update" title="Update Aplikasi">
+          <span class="nav-ico">🔄</span>
+          <span class="nav-label">Update Aplikasi</span>
+          <span id="badgeUpdate" class="pill-count hidden nav-label" style="background:#FFBB94;color:#4C1D3D;">Baru</span>
         </button>
       </nav>
 
-      <div class="sidebar-footer">
-        <button id="btnShowRules" class="btn-ghost-light">Aturan Kapitalisasi KIB</button>
-        <button id="btnCheckUpdate" class="btn-ghost-light" style="margin-top:6px;">Menu Update (<span id="lblAppVersion">v1.0.0</span>)</button>
+      <div class="side-bottom-stack">
+        <div class="side-utility-card">
+          <button type="button" id="btnDownloadBackupSide" class="btn-util-item" title="Unduh Cadangan (.rekon.json)">
+            <span class="nav-ico">💾</span><span class="nav-label">Cadangan (.rekon.json)</span>
+          </button>
+          <label class="btn-util-item" title="Muat dari Device Lain (.json)">
+            <span class="nav-ico">📂</span><span class="nav-label">Muat Data (.json)</span>
+            <input id="inpRestoreBackupSide" type="file" accept=".json" hidden />
+          </label>
+          <button type="button" id="btnShowRules" class="btn-util-item" title="Aturan Kapitalisasi KIB">
+            <span class="nav-ico">📘</span><span class="nav-label">Aturan KIB</span>
+          </button>
+          <button type="button" id="btnCheckUpdate" class="btn-util-item" title="Cek Pembaruan Aplikasi">
+            <span class="nav-ico">⚡</span><span class="nav-label">Versi (<span id="lblAppVersion">v1.0.0</span>)</span>
+          </button>
+          <button type="button" id="btnLogoutSide" class="btn-util-item btn-util-logout" title="Keluar / Ganti Sekolah">
+            <span class="nav-ico">↪</span><span class="nav-label">Keluar / Ganti</span>
+          </button>
+        </div>
+
+        <div class="side-profile">
+          <div id="sideSchoolAvatar" class="side-avatar">SD</div>
+          <div class="nav-label side-profile-text">
+            <div id="sideSchoolName" class="active-school-box-title">—</div>
+            <div id="sideSchoolMeta" class="active-school-box-meta">—</div>
+            <div id="sideStorageInfo" class="side-storage-note">Tersimpan di localStorage</div>
+          </div>
+        </div>
       </div>
     </aside>
 
@@ -278,8 +308,8 @@
             <button id="btnSaveIdentitas" class="btn btn-primary">Simpan Identitas</button>
           </div>
           <form id="formIdentitas" class="form-grid">
-            <div class="field"><label>Nama Lembaga</label><input name="nama_lembaga" readonly style="background:#f8fafc;" /></div>
-            <div class="field"><label>Kecamatan</label><input name="kecamatan" readonly style="background:#f8fafc;" /></div>
+            <div class="field"><label>Nama Lembaga</label><input name="nama_lembaga" readonly class="readonly-input" /></div>
+            <div class="field"><label>Kecamatan</label><input name="kecamatan" readonly class="readonly-input" /></div>
             <div class="field"><label>NPSN</label><input name="npsn" /></div>
             <div class="field"><label>Kode Lokasi</label><input name="kode_lokasi" /></div>
             <div class="field span-2"><label>Alamat Sekolah</label><input name="alamat" /></div>
@@ -311,8 +341,8 @@
             </div>
           </div>
           <div class="dashboard-two-col">
-            <div style="display:flex;align-items:center;gap:14px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;">
-              <img id="prevLogoDinas" src="assets/logo-jember.jpg" alt="Preview Logo Dinas" style="width:64px;height:64px;object-fit:contain;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:4px;" />
+            <div class="logo-upload-box">
+              <img id="prevLogoDinas" src="assets/logo-jember.jpg" alt="Preview Logo Dinas" class="logo-preview-thumb" />
               <div style="flex:1;">
                 <div style="font-weight:700;font-size:13.5px;">Logo Dinas Pendidikan (Kiri)</div>
                 <div class="muted" style="font-size:12px;margin-bottom:8px;">Format PNG/JPG (otomatis diperkecil agar hemat memori).</div>
@@ -325,8 +355,8 @@
                 </div>
               </div>
             </div>
-            <div style="display:flex;align-items:center;gap:14px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;">
-              <img id="prevLogoLembaga" src="assets/logo-tutwuri.jpg" alt="Preview Logo Lembaga" style="width:64px;height:64px;object-fit:contain;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:4px;" />
+            <div class="logo-upload-box">
+              <img id="prevLogoLembaga" src="assets/logo-tutwuri.jpg" alt="Preview Logo Lembaga" class="logo-preview-thumb" />
               <div style="flex:1;">
                 <div style="font-weight:700;font-size:13.5px;">Logo Lembaga / Sekolah (Kanan)</div>
                 <div class="muted" style="font-size:12px;margin-bottom:8px;">Format PNG/JPG (otomatis diperkecil agar hemat memori).</div>
@@ -399,8 +429,8 @@
               <button type="button" id="btnPrintPers" class="btn btn-primary">Cetak Persediaan</button>
             </div>
           </div>
-          <div class="action-bar" style="margin-top:0;margin-bottom:12px;align-items:center;background:#f8fafc;padding:10px 12px;border-radius:8px;border:1px solid #e2e8f0;">
-            <span style="font-size:12.5px;font-weight:700;color:#334155;">Isi Cepat Penerima:</span>
+          <div class="action-bar quick-fill-bar">
+            <span class="quick-fill-label">Isi Cepat Penerima:</span>
             <select id="bulkPenerimaSelect" class="cell-select" style="min-width:220px;"></select>
             <button type="button" id="btnFillEmptyPenerima" class="btn btn-secondary">Isi Baris Kosong</button>
             <button type="button" id="btnFillAllPenerima" class="btn btn-primary">Terapkan ke Semua Baris</button>

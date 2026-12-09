@@ -74,6 +74,14 @@
     document.getElementById('sideSchoolName').textContent = school.nama_lembaga;
     document.getElementById('sideSchoolMeta').textContent = `NPSN ${school.npsn || '-'} · ${school.kode_lokasi || '-'}`;
     document.getElementById('sideStorageInfo').textContent = `Tersimpan lokal (${stats.kb} KB)`;
+    const avEl = document.getElementById('sideSchoolAvatar');
+    if (avEl) {
+      const words = String(school.nama_lembaga || 'SD').replace(/^SDN\s+/i, '').trim().split(/\s+/);
+      const init = words.length >= 2
+        ? (words[0].charAt(0) + (words[1].match(/\d+/) ? words[1].slice(0, 2) : words[1].charAt(0)))
+        : (words[0] || 'SD').slice(0, 2);
+      avEl.textContent = init.toUpperCase();
+    }
 
     document.getElementById('activeSchoolName').textContent = school.nama_lembaga;
     document.getElementById('activeSchoolMeta').textContent =
@@ -1050,6 +1058,32 @@
     document.getElementById('inpRestoreBackupDash')?.addEventListener('change', (e) => {
       handleRestoreFile(e.target.files[0]);
       e.target.value = '';
+    });
+
+    // Collapsible Sidebar & Quick Menu Search
+    const appShellEl = document.getElementById('appShell');
+    const toggleSideBtn = document.getElementById('btnToggleSidebar');
+    if (appShellEl && localStorage.getItem('rekon_sidebar_collapsed') === '1') {
+      appShellEl.classList.add('sidebar-collapsed');
+    }
+    toggleSideBtn?.addEventListener('click', () => {
+      if (!appShellEl) return;
+      const isCol = appShellEl.classList.toggle('sidebar-collapsed');
+      try { localStorage.setItem('rekon_sidebar_collapsed', isCol ? '1' : '0'); } catch {}
+    });
+    const sideSearchInp = document.getElementById('sidebarMenuSearch');
+    sideSearchInp?.addEventListener('input', () => {
+      const q = sideSearchInp.value.trim().toLowerCase();
+      document.querySelectorAll('.nav-item').forEach((btn) => {
+        const txt = btn.textContent.toLowerCase();
+        btn.style.display = !q || txt.includes(q) ? '' : 'none';
+      });
+    });
+    sideSearchInp?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const firstVisible = Array.from(document.querySelectorAll('.nav-item')).find((b) => b.style.display !== 'none');
+        if (firstVisible) firstVisible.click();
+      }
     });
   }
 
