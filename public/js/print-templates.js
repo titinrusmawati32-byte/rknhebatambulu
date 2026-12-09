@@ -434,6 +434,20 @@ window.PrintTemplates = (function () {
     return s.tahap || '-';
   }
 
+  function formatNoKwitansi(row, dateIso, school) {
+    const raw = String((row && row.no_bukti) || '').trim();
+    if (!raw) return '';
+    if (raw.includes('/')) return raw;
+    const kegRaw = String((row && (row.kode_kegiatan || row.kode_program)) || '').trim();
+    const keg = kegRaw && /^\d[\d.]*\d$/.test(kegRaw) ? `${kegRaw}.` : kegRaw;
+    const p = parseIso(dateIso);
+    const thp = p
+      ? (p.mo >= 7 ? 'THP II' : 'THP I')
+      : (/1/.test(String((school && school.tahap) || '')) && !/2/.test(String((school && school.tahap) || '')) ? 'THP I' : 'THP II');
+    const yr = (p && p.y) || (school && school.tahun) || new Date().getFullYear();
+    return keg ? `${raw}/${keg}/${thp}/${yr}` : `${raw}/${thp}/${yr}`;
+  }
+
   function renderRincianHeader(s, titleLines, range) {
     const tahun = s.tahun || 2026;
     const tahapLabel = resolveTahapLabel(s, range);
@@ -487,8 +501,8 @@ window.PrintTemplates = (function () {
               <td>${esc(r.kode_rekening || '')}</td>
               <td>${esc(krb.kelompok)}</td>
               <td>${esc(krb.sub)}</td>
-              <td class="text-center">${esc(r.tgl_kwitansi || r.tgl_nota || '')}</td>
-              <td>${esc(r.no_bukti || '')}</td>
+              <td class="text-center">${esc(dateSlash(r.tgl_kwitansi || r.tgl_nota || ''))}</td>
+              <td>${esc(formatNoKwitansi(r, r.tgl_kwitansi || r.tgl_nota || '', s))}</td>
               <td>${esc(r.uraian || '')}</td>
               <td class="num">${num(vol)}</td>
               <td class="text-center">${esc(r.satuan || '')}</td>
@@ -585,8 +599,8 @@ window.PrintTemplates = (function () {
               <td>${esc(r.kode_rekening || '')}</td>
               <td>${esc(krb.kelompok)}</td>
               <td>${esc(krb.sub)}</td>
-              <td class="text-center">${esc(r.tgl || '')}</td>
-              <td>${esc(r.no_bukti || '')}</td>
+              <td class="text-center">${esc(dateSlash(r.tgl || ''))}</td>
+              <td>${esc(formatNoKwitansi(r, r.tgl || '', s))}</td>
               <td>${esc(r.uraian || '')}</td>
               <td class="num">${num(vol)}</td>
               <td class="text-center">${esc(r.satuan || '')}</td>
@@ -664,8 +678,8 @@ window.PrintTemplates = (function () {
               <td>${esc(m.kode_rekening || '')}</td>
               <td>${esc(krb.kelompok)}</td>
               <td>${esc(krb.sub)}</td>
-              <td class="text-center">${esc(m.tgl || '')}</td>
-              <td>${esc(m.no_bukti || '')}</td>
+              <td class="text-center">${esc(dateSlash(m.tgl || ''))}</td>
+              <td>${esc(formatNoKwitansi(m, m.tgl || '', s))}</td>
               <td>${esc(m.jenis || '-')}</td>
               <td>${esc(m.uraian || '')}</td>
               <td>${esc(m.merk || '-')}</td>
@@ -764,8 +778,8 @@ window.PrintTemplates = (function () {
               <td>${esc(m.kode_rekening || '')}</td>
               <td>${esc(krb.kelompok)}</td>
               <td>${esc(krb.sub)}</td>
-              <td class="text-center">${esc(m.tgl || '')}</td>
-              <td>${esc(m.no_bukti || '')}</td>
+              <td class="text-center">${esc(dateSlash(m.tgl || ''))}</td>
+              <td>${esc(formatNoKwitansi(m, m.tgl || '', s))}</td>
               <td>${esc(m.jenis || '-')}</td>
               <td>${esc(m.uraian || '')}</td>
               <td>${esc(m.judul || '-')}</td>

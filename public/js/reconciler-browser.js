@@ -833,6 +833,8 @@ window.BrowserReconciler = (function () {
         const matchedMasterPen = (bundle.penerima_list || []).find((m) => String(m.nama || '').trim().toUpperCase() === penerima.trim().toUpperCase());
         const tglKwit = r.tgl_kwitansi || (bhpMatch ? bhpMatch.tgl_kwitansi : '') || r.tanggal;
         const tglNota = r.tgl_nota || (bhpMatch ? bhpMatch.tgl_nota : '') || tglKwit;
+        const bkuMatchPers = bkuPersRows.find((bk) => normalizeBpuKey(bk.no_bukti) === rBpuKey);
+        const kodeKegiatan = r.kode_kegiatan || (bkuMatchPers && bkuMatchPers.kode_kegiatan) || (rm && rm.kode_program) || '';
 
         let jumlah_nota = null;
         if (!seenBpu.has(rBpuKey)) {
@@ -844,6 +846,7 @@ window.BrowserReconciler = (function () {
           no_urut: idx + 1,
           tgl_nota: tglNota,
           tgl_kwitansi: tglKwit,
+          kode_kegiatan: kodeKegiatan,
           kode_rekening: r.kode_rekening,
           no_bukti: r.no_bukti,
           uraian: r.uraian,
@@ -884,6 +887,7 @@ window.BrowserReconciler = (function () {
       return {
         id: idx + 1,
         no_urut: idx + 1,
+        kode_kegiatan: r.kode_kegiatan || (rm && rm.kode_program) || '',
         kode_rekening: r.kode_rekening,
         tgl: r.tanggal,
         no_bukti: r.no_bukti,
@@ -921,6 +925,7 @@ window.BrowserReconciler = (function () {
         return {
           id: idx + 1,
           no_urut: idx + 1,
+          kode_kegiatan: r.kode_kegiatan || (rm && rm.kode_program) || '',
           kode_rekening: r.kode_rekening,
           tgl: r.tanggal,
           no_bukti: r.no_bukti,
@@ -1002,10 +1007,12 @@ window.BrowserReconciler = (function () {
           seenModalNota.add(bk);
           jumlah_nota = modalBpuTotals.get(bk);
         }
+        const bkuMatchMod = bkuModal.find((bm) => normalizeBpuKey(bm.no_bukti) === bk);
         rawModalList.push({
           id: rawModalList.length + 1,
           target_sheet: cls.targetSheet,
           no_urut: sheetCounts[cls.targetSheet],
+          kode_kegiatan: r.kode_kegiatan || (bkuMatchMod && bkuMatchMod.kode_kegiatan) || (rm && rm.kode_program) || '',
           kode_rekening: r.kode_rekening,
           tgl: r.tanggal,
           no_bukti: r.no_bukti,

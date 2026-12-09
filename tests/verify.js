@@ -408,6 +408,17 @@ async function runTests() {
     assert.ok(febJasa.html.includes('1 (Januari-Juni) — Bulan Februari'), 'Month 02 should show Tahap 1 + Bulan Februari');
     const oktKib = PrintB.render('rekap_kib_b_kap', sbjBundle, { periodKey: '10', paperSize: 'F4', orientation: 'landscape' });
     assert.ok(oktKib.html.includes('2 (Juli-Desember) — Bulan Oktober'), 'Month 10 should show Tahap 2 + Bulan Oktober');
+    const sampleKwBundle = {
+      ...sbjBundle,
+      persediaan: [{
+        id: 1, no_urut: 1, tgl_kwitansi: '2026-08-13', tgl_nota: '2026-08-13',
+        kode_kegiatan: '07.05.01', kode_rekening: '5.1.02.01.01.0027',
+        no_bukti: 'BPU196', uraian: 'Materai 10.000', vol: 5, satuan: 'buah', harga_satuan: 12000
+      }]
+    };
+    const kwRender = PrintB.render('rekap_persediaan', sampleKwBundle, { periodKey: 'SEMUA', paperSize: 'F4', orientation: 'landscape' });
+    assert.ok(kwRender.html.includes('13/08/2026'), 'Persediaan date should be DD/MM/YYYY');
+    assert.ok(kwRender.html.includes('BPU196/07.05.01./THP II/2026'), 'Persediaan No. Bukti Kwitansi should use full format');
     const customLogoBundle = {
       ...sbjWithPenerima,
       school: {
