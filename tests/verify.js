@@ -395,9 +395,17 @@ async function runTests() {
     for (const fid of ['rekap_persediaan', 'rekap_jasa', 'rekap_kib_b_kap', 'rekap_kib_b_nonkap', 'rekap_kib_e_kap', 'rekap_kib_e_nonkap']) {
       const outR = PrintB.render(fid, sbjBundle, { periodKey: 'SEMUA', paperSize: 'F4', orientation: 'landscape' });
       assert.ok(outR.html.includes('RINCIAN BEBAN'), `Missing title in ${fid}`);
+      assert.ok(outR.html.includes('1 &amp; 2 (Januari-Desember)'), `Missing dynamic SEMUA tahap in ${fid}`);
       assert.ok(outR.html.includes('Bendahara BOS,'), `Missing signature in ${fid}`);
       assert.ok(!outR.html.includes('undefined') && !outR.html.includes('NaN'), `NaN/undefined in ${fid}`);
     }
+    const thp1Pers = PrintB.render('rekap_persediaan', sbjBundle, { periodKey: 'THP_1', paperSize: 'F4', orientation: 'landscape' });
+    assert.ok(thp1Pers.html.includes('1 (Januari-Juni)'), 'THP_1 should show Tahap 1');
+    assert.ok(thp1Pers.html.includes('30 Juni 2026'), 'THP_1 stock date should be 30 Juni 2026');
+    const febJasa = PrintB.render('rekap_jasa', sbjBundle, { periodKey: '02', paperSize: 'F4', orientation: 'landscape' });
+    assert.ok(febJasa.html.includes('1 (Januari-Juni) — Bulan Februari'), 'Month 02 should show Tahap 1 + Bulan Februari');
+    const oktKib = PrintB.render('rekap_kib_b_kap', sbjBundle, { periodKey: '10', paperSize: 'F4', orientation: 'landscape' });
+    assert.ok(oktKib.html.includes('2 (Juli-Desember) — Bulan Oktober'), 'Month 10 should show Tahap 2 + Bulan Oktober');
     const customLogoBundle = {
       ...sbjWithPenerima,
       school: {

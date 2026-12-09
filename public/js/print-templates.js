@@ -107,12 +107,13 @@ window.PrintTemplates = (function () {
   function getPeriodRange(school, persediaan, periodKey) {
     const yr = Number(school.tahun) || new Date().getFullYear();
     const key = periodKey || 'SEMUA';
-    if (key === 'THP_1') return { start: `${yr}-01-01`, end: `${yr}-06-30`, label: `Tahap I (Januari - Juni ${yr})`, isTahunan: true };
-    if (key === 'THP_2') return { start: `${yr}-07-01`, end: `${yr}-12-31`, label: `Tahap II (Juli - Desember ${yr})`, isTahunan: true };
+    if (key === 'THP_1') return { key: 'THP_1', start: `${yr}-01-01`, end: `${yr}-06-30`, label: `Tahap I (Januari - Juni ${yr})`, isTahunan: true };
+    if (key === 'THP_2') return { key: 'THP_2', start: `${yr}-07-01`, end: `${yr}-12-31`, label: `Tahap II (Juli - Desember ${yr})`, isTahunan: true };
     if (/^\d{2}$/.test(key)) {
       const mIdx = Number(key);
       const lastDay = new Date(Date.UTC(yr, mIdx, 0)).getUTCDate();
       return {
+        key,
         start: `${yr}-${key}-01`,
         end: `${yr}-${key}-${String(lastDay).padStart(2, '0')}`,
         label: `Bulan ${BULAN[mIdx - 1]} ${yr}`,
@@ -128,6 +129,7 @@ window.PrintTemplates = (function () {
     const start = dates[0] || `${yr}-01-01`;
     const end = parseIso(school.tgl_cetak) ? school.tgl_cetak : (dates[dates.length - 1] || `${yr}-12-31`);
     return {
+      key: 'SEMUA',
       start: start <= end ? start : `${yr}-01-01`,
       end,
       label: school.periode_label || `Tahun Anggaran ${yr}`,
@@ -417,18 +419,24 @@ window.PrintTemplates = (function () {
     };
   }
 
-  function resolveTahapLabel(s, period) {
-    const pk = period && period.key ? String(period.key) : '';
-    if (pk === 'TAHAP_1') return '1 (Januari-Juni)';
-    if (pk === 'TAHAP_2') return '2 (Juli-Desember)';
+  function resolveTahapLabel(s, range) {
+    const pk = range && range.key ? String(range.key) : '';
+    if (pk === 'THP_1') return '1 (Januari-Juni)';
+    if (pk === 'THP_2') return '2 (Juli-Desember)';
     if (pk === 'SEMUA') return '1 & 2 (Januari-Desember)';
-    if (period && period.label) return period.label;
+    if (/^\d{2}$/.test(pk)) {
+      const mIdx = Number(pk);
+      const monthName = BULAN[mIdx - 1] || pk;
+      const baseTahap = mIdx <= 6 ? '1 (Januari-Juni)' : '2 (Juli-Desember)';
+      return `${baseTahap} — Bulan ${monthName}`;
+    }
+    if (range && range.label) return range.label;
     return s.tahap || '-';
   }
 
-  function renderRincianHeader(s, titleLines, period) {
+  function renderRincianHeader(s, titleLines, range) {
     const tahun = s.tahun || 2026;
-    const tahapLabel = resolveTahapLabel(s, period);
+    const tahapLabel = resolveTahapLabel(s, range);
     return `
       <div class="doc-title" style="margin-top:0;">${titleLines.map((t) => `<div>${esc(t)}</div>`).join('')}</div>
       <div class="doc-subtitle" style="font-weight:700;margin-bottom:6px;">TAHUN ${esc(tahun)}</div>
@@ -496,9 +504,11 @@ window.PrintTemplates = (function () {
           `;
         }).join('');
 
+    const stockDateIso = (ds.range && ds.range.key && ds.range.key !== 'SEMUA') ? ds.range.end : ds.printDate;
+
     return `
       <div class="print-sheet ${orientation} ${paperClass}">
-        ${renderRincianHeader(s, ['RINCIAN BEBAN BARANG PERSEDIAAN DARI DANA BOS'], ds.period)}
+        ${renderRincianHeader(s, ['RINCIAN BEBAN BARANG PERSEDIAAN DARI DANA BOS'], ds.range)}
         <table class="print-table rincian-compact">
           <thead>
             <tr style="background:#ffff00;color:#000">
@@ -518,7 +528,7 @@ window.PrintTemplates = (function () {
               <th rowspan="2" style="background:#ffff00">Keterangan</th>
               <th style="background:#bdd7ee">Jenis Barang</th>
               <th rowspan="2" style="background:#bdd7ee">Kode Barang Aset Lancar</th>
-              <th rowspan="2" style="background:#f4b084">Sisa Stok Barang (Jumlah Unit) per tanggal ${esc(dateIndo(ds.printDate))}</th>
+              <th rowspan="2" style="background:#f4b084">Sisa Stok Barang (Jumlah Unit) per tanggal ${esc(dateIndo(stockDateIso))}</th>
             </tr>
             <tr style="color:#000">
               <th style="background:#ffff00">(Rp)</th>
@@ -589,7 +599,7 @@ window.PrintTemplates = (function () {
 
     return `
       <div class="print-sheet ${orientation} ${paperClass}">
-        ${renderRincianHeader(s, ['RINCIAN BEBAN JASA KANTOR, SEWA, DAN KURSUS/PELATIHAN DARI DANA BOS'], ds.period)}
+        ${renderRincianHeader(s, ['RINCIAN BEBAN JASA KANTOR, SEWA, DAN KURSUS/PELATIHAN DARI DANA BOS'], ds.range)}
         <table class="print-table rincian-compact">
           <thead>
             <tr style="background:#ffff00;color:#000">
@@ -678,7 +688,7 @@ window.PrintTemplates = (function () {
 
     return `
       <div class="print-sheet ${orientation} ${paperClass}">
-        ${renderRincianHeader(s, ['RINCIAN BEBAN PEROLEHAN ASET TETAP', `${targetSheet} DARI DANA BOS`], ds.period)}
+        ${renderRincianHeader(s, ['RINCIAN BEBAN PEROLEHAN ASET TETAP', `${targetSheet} DARI DANA BOS`], ds.range)}
         <table class="print-table rincian-compact">
           <thead>
             <tr style="background:#9999ff;color:#000">
@@ -777,7 +787,7 @@ window.PrintTemplates = (function () {
 
     return `
       <div class="print-sheet ${orientation} ${paperClass}">
-        ${renderRincianHeader(s, ['RINCIAN BEBAN PEROLEHAN ASET TETAP', `${targetSheet} DARI DANA BOS`], ds.period)}
+        ${renderRincianHeader(s, ['RINCIAN BEBAN PEROLEHAN ASET TETAP', `${targetSheet} DARI DANA BOS`], ds.range)}
         <table class="print-table rincian-compact">
           <thead>
             <tr style="background:#9999ff;color:#000">
