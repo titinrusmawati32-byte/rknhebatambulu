@@ -1028,7 +1028,7 @@ window.BrowserReconciler = (function () {
           satuan,
           harga_satuan: unitPrice,
           jumlah_nota,
-          keterangan: `${r.no_bukti} (${qty} ${satuan}, unit ke-${u})`,
+          keterangan: jumlah_nota != null ? 'Kwitansi' : 'Nota',
           jenis: cls.jenis,
           kode_aset: cls.kode_aset
         });

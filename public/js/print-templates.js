@@ -661,6 +661,7 @@ window.PrintTemplates = (function () {
     const orientation = opts.orientation || 'landscape';
     const rows = (ds.rawModalFiltered || []).filter((m) => m.target_sheet === targetSheet);
     let sumHarga = 0, sumNota = 0;
+    const seenBpuKet = new Set();
 
     const bodyHtml = rows.length === 0
       ? `<tr><td colspan="22" class="text-center" style="padding:12px;">NIHIL — Tidak ada belanja modal ${esc(targetSheet)} pada periode ini.</td></tr>`
@@ -670,6 +671,12 @@ window.PrintTemplates = (function () {
           const hrg = Number(m.harga_satuan) || 0;
           const total = Math.round(vol * hrg);
           const jmlNota = m.jumlah_nota != null && m.jumlah_nota !== '' ? Number(m.jumlah_nota) : null;
+          const bpuKey = String(m.no_bukti || '').trim().toUpperCase();
+          const isFirstBpu = bpuKey ? !seenBpuKet.has(bpuKey) : (jmlNota != null);
+          if (bpuKey) seenBpuKet.add(bpuKey);
+          const ketText = (m.keterangan === 'Kwitansi' || m.keterangan === 'Nota')
+            ? m.keterangan
+            : (isFirstBpu ? 'Kwitansi' : 'Nota');
           sumHarga += total;
           if (jmlNota != null) sumNota += jmlNota;
           return `
@@ -693,7 +700,7 @@ window.PrintTemplates = (function () {
               <td class="num">${num(total)}</td>
               <td class="num">${jmlNota != null ? num(jmlNota) : ''}</td>
               <td class="num">0</td>
-              <td>${esc(m.keterangan || '')}</td>
+              <td class="text-center">${esc(ketText)}</td>
               <td>${esc(m.jenis || '')}</td>
               <td>${esc(m.kode_aset || '')}</td>
             </tr>
@@ -761,6 +768,7 @@ window.PrintTemplates = (function () {
     const orientation = opts.orientation || 'landscape';
     const rows = (ds.rawModalFiltered || []).filter((m) => m.target_sheet === targetSheet);
     let sumHarga = 0, sumNota = 0;
+    const seenBpuKetE = new Set();
 
     const bodyHtml = rows.length === 0
       ? `<tr><td colspan="21" class="text-center" style="padding:12px;">NIHIL — Tidak ada belanja modal ${esc(targetSheet)} pada periode ini.</td></tr>`
@@ -770,6 +778,12 @@ window.PrintTemplates = (function () {
           const hrg = Number(m.harga_satuan) || 0;
           const total = Math.round(vol * hrg);
           const jmlNota = m.jumlah_nota != null && m.jumlah_nota !== '' ? Number(m.jumlah_nota) : null;
+          const bpuKey = String(m.no_bukti || '').trim().toUpperCase();
+          const isFirstBpu = bpuKey ? !seenBpuKetE.has(bpuKey) : (jmlNota != null);
+          if (bpuKey) seenBpuKetE.add(bpuKey);
+          const ketText = (m.keterangan === 'Kwitansi' || m.keterangan === 'Nota')
+            ? m.keterangan
+            : (isFirstBpu ? 'Kwitansi' : 'Nota');
           sumHarga += total;
           if (jmlNota != null) sumNota += jmlNota;
           return `
@@ -792,7 +806,7 @@ window.PrintTemplates = (function () {
               <td class="num">${num(total)}</td>
               <td class="num">${jmlNota != null ? num(jmlNota) : ''}</td>
               <td class="num">0</td>
-              <td>${esc(m.keterangan || '')}</td>
+              <td class="text-center">${esc(ketText)}</td>
               <td>${esc(m.jenis || '')}</td>
               <td>${esc(m.kode_aset || '')}</td>
             </tr>

@@ -419,6 +419,15 @@ async function runTests() {
     const kwRender = PrintB.render('rekap_persediaan', sampleKwBundle, { periodKey: 'SEMUA', paperSize: 'F4', orientation: 'landscape' });
     assert.ok(kwRender.html.includes('13/08/2026'), 'Persediaan date should be DD/MM/YYYY');
     assert.ok(kwRender.html.includes('BPU196/07.05.01./THP II/2026'), 'Persediaan No. Bukti Kwitansi should use full format');
+    const kibKetBundle = {
+      ...sbjBundle,
+      modal: [
+        { id: 1, target_sheet: 'KIB B KAPITALISASI', tgl: '2026-03-15', no_bukti: 'BPU16', kode_kegiatan: '05.08.01', kode_rekening: '5.2.02.05.02.0001', uraian: 'Meja Siswa', vol: 1, harga_satuan: 500000, jumlah_nota: 1000000 },
+        { id: 2, target_sheet: 'KIB B KAPITALISASI', tgl: '2026-03-15', no_bukti: 'BPU16', kode_kegiatan: '05.08.01', kode_rekening: '5.2.02.05.02.0001', uraian: 'Meja Siswa', vol: 1, harga_satuan: 500000, jumlah_nota: null }
+      ]
+    };
+    const kibKetRender = PrintB.render('rekap_kib_b_kap', kibKetBundle, { periodKey: 'SEMUA', paperSize: 'F4', orientation: 'landscape' });
+    assert.ok(kibKetRender.html.includes('>Kwitansi<') && kibKetRender.html.includes('>Nota<'), 'KIB B should render Kwitansi on 1st row and Nota on 2nd row of same BPU');
     const customLogoBundle = {
       ...sbjWithPenerima,
       school: {
