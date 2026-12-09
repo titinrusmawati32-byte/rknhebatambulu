@@ -25,7 +25,9 @@ function sendJson(res, status, data) {
   const body = JSON.stringify(data);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
-    'Content-Length': Buffer.byteLength(body)
+    'Content-Length': Buffer.byteLength(body),
+    'Cache-Control': 'no-store, no-cache, must-revalidate',
+    'Pragma': 'no-cache'
   });
   res.end(body);
 }
@@ -125,7 +127,10 @@ function createServer(options = {}) {
         }
         await liteUpdater.applyLiteZipUpdate(body.updateZipUrl, resourcesRoot, process.env.REKON_LAUNCHER_EXE || '');
         sendJson(res, 200, { ok: true, restarting: true });
-        setTimeout(() => process.exit(0), 400);
+        setTimeout(() => {
+          try { server.close(); } catch {}
+          process.exit(0);
+        }, 400);
         return;
       }
 
@@ -140,7 +145,10 @@ function createServer(options = {}) {
         const zipBuf = Buffer.from(String(body.base64), 'base64');
         liteUpdater.applyOfflineZipBuffer(zipBuf, resourcesRoot, process.env.REKON_LAUNCHER_EXE || '');
         sendJson(res, 200, { ok: true, restarting: true });
-        setTimeout(() => process.exit(0), 400);
+        setTimeout(() => {
+          try { server.close(); } catch {}
+          process.exit(0);
+        }, 400);
         return;
       }
 
@@ -188,7 +196,11 @@ function createServer(options = {}) {
         return sendJson(res, 404, { ok: false, error: 'Not found' });
       }
       const ext = path.extname(fullPath).toLowerCase();
-      res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+      res.writeHead(200, {
+        'Content-Type': MIME[ext] || 'application/octet-stream',
+        'Cache-Control': 'no-store, no-cache, must-revalidate',
+        'Pragma': 'no-cache'
+      });
       fs.createReadStream(fullPath).pipe(res);
     } catch (err) {
       sendJson(res, 500, { ok: false, error: err.message });

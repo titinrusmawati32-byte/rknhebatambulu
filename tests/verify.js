@@ -362,7 +362,7 @@ async function runTests() {
       }, (res) => {
         const chunks = [];
         res.on('data', (c) => chunks.push(c));
-        res.on('end', () => resolve({ status: res.statusCode, buf: Buffer.concat(chunks) }));
+        res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, buf: Buffer.concat(chunks) }));
       });
       req.on('error', reject);
       if (body) req.write(body);
@@ -371,8 +371,13 @@ async function runTests() {
 
     const badDl = await reqHttp('GET', '/api/exports/..%2Fserver.js');
     assert.ok(badDl.status === 400 || badDl.status === 404);
-    const h2 = JSON.parse((await reqHttp('GET', '/api/health')).buf.toString('utf8'));
+    const h2Raw = await reqHttp('GET', '/api/health');
+    assert.ok(String(h2Raw.headers['cache-control'] || '').includes('no-store'), 'API responses should disable caching');
+    const h2 = JSON.parse(h2Raw.buf.toString('utf8'));
     assert.ok(h2.version, 'Health endpoint should expose version');
+    const rootPage = await reqHttp('GET', '/');
+    assert.strictEqual(rootPage.status, 200);
+    assert.ok(String(rootPage.headers['cache-control'] || '').includes('no-store'), 'Static files should disable caching after update');
     const updRes = await reqHttp('GET', '/api/update-status');
     assert.strictEqual(updRes.status, 200);
     const updJson = JSON.parse(updRes.buf.toString('utf8'));
@@ -414,6 +419,51 @@ async function runTests() {
     assert.ok(liteUpd.compareSemver('1.0.1', '1.0.0') > 0);
     assert.strictEqual(liteUpd.compareSemver('1.0.0', '1.0.0'), 0);
     assert.throws(() => liteUpd.applyOfflineZipBuffer(Buffer.from('invalid'), ROOT, ''), /ZIP/i);
+
+    if (process.platform === 'win32') {
+      const os = require('node:os');
+      const { execFileSync } = require('node:child_process');
+      const e2eRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'rekon_upd_e2e_'));
+      const srcDir = path.join(e2eRoot, 'src');
+      const dstAppDir = path.join(e2eRoot, 'install', 'app');
+      const zipFile = path.join(e2eRoot, 'patch.zip');
+      const updLog = path.join(e2eRoot, 'update.log');
+      try {
+        fs.mkdirSync(path.join(srcDir, 'public'), { recursive: true });
+        fs.mkdirSync(path.join(dstAppDir, 'public'), { recursive: true });
+        fs.writeFileSync(path.join(dstAppDir, 'package.json'), JSON.stringify({ version: '1.0.1' }));
+        fs.writeFileSync(path.join(srcDir, 'package.json'), JSON.stringify({ version: '9.9.9' }));
+        fs.writeFileSync(path.join(srcDir, 'server.js'), '// updated');
+        fs.writeFileSync(path.join(srcDir, 'public', 'index.html'), '<html>v9.9.9</html>');
+        // Ensure ZIP > 1024 bytes using incompressible random bytes
+        fs.writeFileSync(path.join(srcDir, 'public', 'pad.bin'), require('node:crypto').randomBytes(4096));
+        const psExe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+        execFileSync(psExe, [
+          '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command',
+          `Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::CreateFromDirectory('${srcDir.replace(/'/g, "''")}', '${zipFile.replace(/'/g, "''")}')`
+        ], { windowsHide: true });
+        const zipBuf = fs.readFileSync(zipFile);
+        const infoUpd = liteUpd.spawnZipApplyScript(zipBuf, dstAppDir, '', {
+          logPath: updLog,
+          oldNodePid: 0,
+          port: 0
+        });
+        let applied = false;
+        for (let t = 0; t < 40; t++) {
+          await new Promise((r) => setTimeout(r, 250));
+          try {
+            const cur = JSON.parse(fs.readFileSync(path.join(dstAppDir, 'package.json'), 'utf8'));
+            if (cur.version === '9.9.9' && !fs.existsSync(infoUpd.zipPath)) {
+              applied = true;
+              break;
+            }
+          } catch {}
+        }
+        assert.ok(applied, `Detached PowerShell updater should extract ZIP & update app/package.json (log: ${fs.existsSync(updLog) ? fs.readFileSync(updLog, 'utf8') : 'missing'})`);
+      } finally {
+        fs.rmSync(e2eRoot, { recursive: true, force: true });
+      }
+    }
 
     if (h2.excelCom) {
       const expRes = await reqHttp('POST', '/api/export-template', opsBundle);
