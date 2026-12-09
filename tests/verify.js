@@ -384,8 +384,14 @@ async function runTests() {
     assert.strictEqual(offRes.status, 400);
 
     const htmlUpdated = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
-    for (const idAttr of ['data-tab="update"', 'id="tab-update"', 'id="badgeUpdate"', 'id="btnUpdateCheckNow"', 'id="btnUpdateApplyOnline"', 'id="inpOfflineUpdateZip"', 'id="inpLogoDinas"', 'id="inpLogoLembaga"']) {
+    for (const idAttr of ['data-tab="update"', 'id="tab-update"', 'id="badgeUpdate"', 'id="btnUpdateCheckNow"', 'id="btnUpdateApplyOnline"', 'id="inpOfflineUpdateZip"', 'id="inpLogoDinas"', 'id="inpLogoLembaga"', 'id="btnPrintPers"', 'id="btnPrintJasa"', 'data-print-format="rekap_kib_b_kap"', 'data-print-format="rekap_kib_e_nonkap"']) {
       assert.ok(htmlUpdated.includes(idAttr), `Missing Update UI element ${idAttr}`);
+    }
+    for (const fid of ['rekap_persediaan', 'rekap_jasa', 'rekap_kib_b_kap', 'rekap_kib_b_nonkap', 'rekap_kib_e_kap', 'rekap_kib_e_nonkap']) {
+      const outR = PrintB.render(fid, sbjBundle, { periodKey: 'SEMUA', paperSize: 'F4', orientation: 'landscape' });
+      assert.ok(outR.html.includes('RINCIAN BEBAN'), `Missing title in ${fid}`);
+      assert.ok(outR.html.includes('Bendahara BOS,'), `Missing signature in ${fid}`);
+      assert.ok(!outR.html.includes('undefined') && !outR.html.includes('NaN'), `NaN/undefined in ${fid}`);
     }
     const customLogoBundle = {
       ...sbjWithPenerima,

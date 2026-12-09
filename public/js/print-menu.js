@@ -165,15 +165,47 @@ window.PrintMenu = (function () {
 
     if (summaryBar) {
       const t = result.dataset.totals;
-      summaryBar.innerHTML = `
-        <span><strong>${result.dataset.school.nama_lembaga}</strong></span> &nbsp;|&nbsp;
-        <span>Periode: <strong>${result.dataset.range.label}</strong></span> &nbsp;|&nbsp;
-        <span>Item: <strong>${result.dataset.items.length}</strong></span> &nbsp;|&nbsp;
-        <span>Masuk: <strong>Rp ${(t.masuk_rp || 0).toLocaleString('id-ID')}</strong></span> &nbsp;|&nbsp;
-        <span>Keluar: <strong>Rp ${(t.keluar_rp || 0).toLocaleString('id-ID')}</strong></span> &nbsp;|&nbsp;
-        <span>Sisa: <strong>Rp ${(t.akhir_rp || 0).toLocaleString('id-ID')}</strong></span>
-      `;
+      const fid = state.formatId;
+      if (fid === 'rekap_jasa') {
+        const jRows = result.dataset.rawJasaFiltered || [];
+        const jTotal = jRows.reduce((a, r) => a + Math.round((Number(r.vol) || 0) * (Number(r.harga_satuan) || 0)), 0);
+        summaryBar.innerHTML = `<span><strong>${result.dataset.school.nama_lembaga}</strong></span> &nbsp;|&nbsp; <span>Rincian Jasa: <strong>${jRows.length} baris</strong></span> &nbsp;|&nbsp; <span>Total: <strong>Rp ${jTotal.toLocaleString('id-ID')}</strong></span>`;
+      } else if (fid.startsWith('rekap_kib_')) {
+        const sheetMap = {
+          rekap_kib_b_kap: 'KIB B KAPITALISASI',
+          rekap_kib_b_nonkap: 'KIB B TIDAK KAPITALISASI',
+          rekap_kib_e_kap: 'KIB E KAPITALISASI',
+          rekap_kib_e_nonkap: 'KIB E TIDAK KAPITALISASI'
+        };
+        const target = sheetMap[fid];
+        const mRows = (result.dataset.rawModalFiltered || []).filter((m) => m.target_sheet === target);
+        const mTotal = mRows.reduce((a, m) => a + Math.round((Number(m.vol) || 1) * (Number(m.harga_satuan) || 0)), 0);
+        summaryBar.innerHTML = `<span><strong>${result.dataset.school.nama_lembaga}</strong></span> &nbsp;|&nbsp; <span>${target}: <strong>${mRows.length} unit</strong></span> &nbsp;|&nbsp; <span>Total: <strong>Rp ${mTotal.toLocaleString('id-ID')}</strong></span>`;
+      } else {
+        summaryBar.innerHTML = `
+          <span><strong>${result.dataset.school.nama_lembaga}</strong></span> &nbsp;|&nbsp;
+          <span>Periode: <strong>${result.dataset.range.label}</strong></span> &nbsp;|&nbsp;
+          <span>Item: <strong>${result.dataset.items.length}</strong></span> &nbsp;|&nbsp;
+          <span>Masuk: <strong>Rp ${(t.masuk_rp || 0).toLocaleString('id-ID')}</strong></span> &nbsp;|&nbsp;
+          <span>Keluar: <strong>Rp ${(t.keluar_rp || 0).toLocaleString('id-ID')}</strong></span> &nbsp;|&nbsp;
+          <span>Sisa: <strong>Rp ${(t.akhir_rp || 0).toLocaleString('id-ID')}</strong></span>
+        `;
+      }
     }
+  }
+
+  function openFormat(formatId) {
+    if (!formatId) return;
+    state.formatId = formatId;
+    state.docKey = 'ALL';
+    state.itemKey = 'ALL';
+    state.orientation = defaultOrientationFor(formatId);
+    const oriSel = document.getElementById('cetakOrientation');
+    if (oriSel) oriSel.value = state.orientation;
+    document.querySelectorAll('#cetakFormatTabs .format-tab').forEach((el) => {
+      el.classList.toggle('active', el.dataset.format === formatId);
+    });
+    renderPreview(false);
   }
 
   function bindUi() {
@@ -260,5 +292,5 @@ window.PrintMenu = (function () {
 
   document.addEventListener('DOMContentLoaded', bindUi);
 
-  return { renderPreview, state };
+  return { renderPreview, openFormat, state };
 })();

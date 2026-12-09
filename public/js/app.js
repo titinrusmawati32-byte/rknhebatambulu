@@ -651,6 +651,18 @@
       renderPersTable();
     });
 
+    const openPrintTab = (formatId) => {
+      switchTab('cetak');
+      if (window.PrintMenu && typeof window.PrintMenu.openFormat === 'function') {
+        window.PrintMenu.openFormat(formatId);
+      }
+    };
+    document.getElementById('btnPrintPers')?.addEventListener('click', () => openPrintTab('rekap_persediaan'));
+    document.getElementById('btnPrintJasa')?.addEventListener('click', () => openPrintTab('rekap_jasa'));
+    document.querySelectorAll('[data-print-format]').forEach((btn) => {
+      btn.addEventListener('click', () => openPrintTab(btn.dataset.printFormat));
+    });
+
     document.getElementById('btnShowRules')?.addEventListener('click', () => {
       document.getElementById('modalRules')?.classList.remove('hidden');
     });

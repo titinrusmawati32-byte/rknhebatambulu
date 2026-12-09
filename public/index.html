@@ -394,7 +394,10 @@
               <h2>Belanja Persediaan (5.1.02.01)</h2>
               <p>Pilih nama penerima langsung dari daftar (kelola daftar nama di menu <strong>Identitas &amp; Kode Akses</strong>).</p>
             </div>
-            <input id="searchPers" class="search-input" placeholder="Cari uraian / BPU / toko / pemilik..." />
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <input id="searchPers" class="search-input" placeholder="Cari uraian / BPU / toko / pemilik..." />
+              <button type="button" id="btnPrintPers" class="btn btn-primary">Cetak Persediaan</button>
+            </div>
           </div>
           <div class="action-bar" style="margin-top:0;margin-bottom:12px;align-items:center;background:#f8fafc;padding:10px 12px;border-radius:8px;border:1px solid #e2e8f0;">
             <span style="font-size:12.5px;font-weight:700;color:#334155;">Isi Cepat Penerima:</span>
@@ -425,6 +428,7 @@
               <h2>Belanja Jasa, Sewa &amp; Kursus (5.1.02.02)</h2>
               <p>Otomatis terkelompokkan sesuai Kode Rekening Kab. Jember.</p>
             </div>
+            <button type="button" id="btnPrintJasa" class="btn btn-primary">Cetak Jasa &amp; Sewa</button>
           </div>
           <div class="table-wrap">
             <table class="data-table">
@@ -495,6 +499,12 @@
             <div>
               <h2>Belanja Modal KIB B &amp; KIB E + Nomor Seri Unik</h2>
               <p>Peralatan elektronik &amp; drumband otomatis dipecah per 1 unit dengan nomor seri unik per unit.</p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary" data-print-format="rekap_kib_b_kap" style="font-size:12px;padding:6px 10px;">Cetak KIB B Kap</button>
+              <button type="button" class="btn btn-secondary" data-print-format="rekap_kib_b_nonkap" style="font-size:12px;padding:6px 10px;">Cetak KIB B Non-Kap</button>
+              <button type="button" class="btn btn-secondary" data-print-format="rekap_kib_e_kap" style="font-size:12px;padding:6px 10px;">Cetak KIB E Kap</button>
+              <button type="button" class="btn btn-secondary" data-print-format="rekap_kib_e_nonkap" style="font-size:12px;padding:6px 10px;">Cetak KIB E Non-Kap</button>
             </div>
           </div>
           <div class="filter-bar" id="modalFilters">

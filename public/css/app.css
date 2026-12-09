@@ -430,6 +430,30 @@ body {
 }
 
 .print-sheet.landscape .print-table { font-size: 8pt; }
+.print-sheet.landscape .print-table.rincian-compact {
+  font-size: 6.4pt;
+  table-layout: auto;
+}
+.print-sheet.landscape .print-table.rincian-compact th,
+.print-sheet.landscape .print-table.rincian-compact td {
+  padding: 2px 3px;
+  line-height: 1.25;
+}
+.print-sheet.landscape .print-table.rincian-compact .sub-hdr th {
+  font-size: 6pt;
+}
+.rincian-meta-grid {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin: 6px 0 6px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 8.8pt;
+}
+.rincian-meta-table td {
+  padding: 1px 4px 1px 0;
+  vertical-align: top;
+}
 
 .print-table th,
 .print-table td {

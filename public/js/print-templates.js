@@ -369,8 +369,454 @@ window.PrintTemplates = (function () {
       remainingGroups,
       totals,
       bastBatches: Array.from(bastMap.values()),
-      distBatches: Array.from(distMap.values())
+      distBatches: Array.from(distMap.values()),
+      rawPersFiltered: rawPers.filter((r) => {
+        if (!periodKey || periodKey === 'SEMUA') return true;
+        const d = parseIso(r.tgl_kwitansi) ? r.tgl_kwitansi : (parseIso(r.tgl_nota) ? r.tgl_nota : '');
+        return !d || (d >= start && d <= end);
+      }),
+      rawJasaFiltered: (Array.isArray(bundle.jasa) ? bundle.jasa : []).filter((r) => {
+        if (!periodKey || periodKey === 'SEMUA') return true;
+        const d = parseIso(r.tgl) ? r.tgl : '';
+        return !d || (d >= start && d <= end);
+      }),
+      rawModalFiltered: (Array.isArray(bundle.modal) ? bundle.modal : []).filter((r) => {
+        if (!periodKey || periodKey === 'SEMUA') return true;
+        const d = parseIso(r.tgl) ? r.tgl : '';
+        return !d || (d >= start && d <= end);
+      })
     };
+  }
+
+  let krbLookupCache = null;
+  function getKrbInfo(kodeRek, fallbackKelompok) {
+    if (!krbLookupCache) {
+      krbLookupCache = new Map();
+      const list = (typeof window !== 'undefined' && window.AMBULU_REFS && Array.isArray(window.AMBULU_REFS.kodeRekening))
+        ? window.AMBULU_REFS.kodeRekening
+        : [];
+      for (const x of list) {
+        if (x && x.kode) {
+          krbLookupCache.set(String(x.kode).trim(), {
+            kelompok: x.kelompok || '',
+            sub: x.sub || x.sub_kelompok || ''
+          });
+        }
+      }
+      if (!krbLookupCache.has('5.1.02.02.01.0066')) {
+        krbLookupCache.set('5.1.02.02.01.0066', {
+          kelompok: 'Belanja Kursus/Pelatihan, Sosialisasi, Bimbingan Teknis serta Pendidikan dan Pelatihan',
+          sub: 'Belanja Kursus/Pelatihan/Sosialisasi (Registrasi)'
+        });
+      }
+    }
+    const hit = krbLookupCache.get(String(kodeRek || '').trim());
+    return {
+      kelompok: (hit && hit.kelompok) || fallbackKelompok || '-',
+      sub: (hit && hit.sub) || fallbackKelompok || '-'
+    };
+  }
+
+  function renderRincianHeader(s, titleLines) {
+    const tahun = s.tahun || 2026;
+    return `
+      <div class="doc-title" style="margin-top:0;">${titleLines.map((t) => `<div>${esc(t)}</div>`).join('')}</div>
+      <div class="doc-subtitle" style="font-weight:700;margin-bottom:6px;">TAHUN ${esc(tahun)}</div>
+      <div class="rincian-meta-grid">
+        <table class="rincian-meta-table">
+          <tr><td>Nama Lembaga</td><td>:</td><td><strong>${esc(s.nama_lembaga || '-')}</strong></td></tr>
+          <tr><td>Kecamatan</td><td>:</td><td>${esc(s.kecamatan || 'AMBULU')}</td></tr>
+          <tr><td>Kabupaten</td><td>:</td><td>JEMBER</td></tr>
+          <tr><td>Propinsi</td><td>:</td><td>JAWA TIMUR</td></tr>
+        </table>
+        <div>Tahap ke : <strong>${esc(s.tahap || '-')}</strong></div>
+      </div>
+    `;
+  }
+
+  function renderRincianFooter(s, printDate) {
+    return sigStdTwo(
+      s,
+      ['Kepala Sekolah,'], s.ks_nama, s.ks_nip,
+      printDate,
+      ['Bendahara BOS,'], s.bendahara_nama, s.bendahara_nip
+    );
+  }
+
+  function renderRekapPersediaan(ds, opts) {
+    const s = ds.school;
+    const paperClass = opts.paperSize === 'A4' ? '' : 'paper-f4';
+    const orientation = opts.orientation || 'landscape';
+    const rows = ds.rawPersFiltered || [];
+    let sumVol = 0, sumHarga = 0, sumNota = 0, sumSisa = 0;
+
+    const bodyHtml = rows.length === 0
+      ? '<tr><td colspan="17" class="text-center" style="padding:12px;">NIHIL — Tidak ada belanja persediaan pada periode ini.</td></tr>'
+      : rows.map((r, idx) => {
+          const krb = getKrbInfo(r.kode_rekening, 'Belanja Barang Pakai Habis');
+          const vol = Number(r.vol) || 0;
+          const hrg = Number(r.harga_satuan) || 0;
+          const total = Math.round(vol * hrg);
+          const jmlNota = r.jumlah_nota != null && r.jumlah_nota !== '' ? Number(r.jumlah_nota) : null;
+          const sisa = Number(r.sisa_vol) || 0;
+          sumVol += vol;
+          sumHarga += total;
+          if (jmlNota != null) sumNota += jmlNota;
+          sumSisa += sisa;
+          return `
+            <tr>
+              <td class="text-center">${idx + 1}</td>
+              <td>${esc(r.kode_rekening || '')}</td>
+              <td>${esc(krb.kelompok)}</td>
+              <td>${esc(krb.sub)}</td>
+              <td class="text-center">${esc(r.tgl_kwitansi || r.tgl_nota || '')}</td>
+              <td>${esc(r.no_bukti || '')}</td>
+              <td>${esc(r.uraian || '')}</td>
+              <td class="num">${num(vol)}</td>
+              <td class="text-center">${esc(r.satuan || '')}</td>
+              <td class="num">${num(hrg)}</td>
+              <td class="num">${num(total)}</td>
+              <td class="num">${jmlNota != null ? num(jmlNota) : ''}</td>
+              <td class="num">0</td>
+              <td>${esc(r.keterangan || '')}</td>
+              <td>${esc(r.jenis_barang || '')}</td>
+              <td>${esc(r.kode_barang || '')}</td>
+              <td class="num">${num(sisa)}</td>
+            </tr>
+          `;
+        }).join('');
+
+    return `
+      <div class="print-sheet ${orientation} ${paperClass}">
+        ${renderRincianHeader(s, ['RINCIAN BEBAN BARANG PERSEDIAAN DARI DANA BOS'])}
+        <table class="print-table rincian-compact">
+          <thead>
+            <tr>
+              <th rowspan="2">No. Urut</th>
+              <th rowspan="2">Kode Rekening Belanja</th>
+              <th rowspan="2">Kelompok Rekening Belanja</th>
+              <th rowspan="2">Sub Kelompok Rekening Belanja</th>
+              <th rowspan="2">Tanggal Bukti Kwitansi</th>
+              <th rowspan="2">No. Bukti Kwitansi</th>
+              <th rowspan="2">Nama Persediaan</th>
+              <th rowspan="2">Jumlah Barang</th>
+              <th rowspan="2">Satuan Barang</th>
+              <th>Harga Satuan</th>
+              <th>Harga</th>
+              <th>Jumlah Harga Sesuai Nota/Kuitansi</th>
+              <th>Diluar Beban Persediaan</th>
+              <th rowspan="2">Keterangan</th>
+              <th>Jenis Barang</th>
+              <th rowspan="2">Kode Barang Aset Lancar</th>
+              <th rowspan="2">Sisa Stok Barang (Jumlah Unit) per tanggal ${esc(dateIndo(ds.printDate))}</th>
+            </tr>
+            <tr>
+              <th>(Rp)</th>
+              <th>(Rp)</th>
+              <th>(Rp)</th>
+              <th>(Rp)</th>
+              <th>(Kode Aset Lancar)</th>
+            </tr>
+            <tr class="sub-hdr">
+              <th>a</th><th>b</th><th>c</th><th>d</th><th>e</th><th>f</th><th>g</th><th>h</th><th>i</th><th>j</th><th>k = (h x j)</th><th>l</th><th>m</th><th>n</th><th>o</th><th>p</th><th>q</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${bodyHtml}
+            <tr class="tot-row">
+              <td colspan="7" class="text-center">TOTAL</td>
+              <td class="num">${num(sumVol)}</td>
+              <td></td>
+              <td></td>
+              <td class="num">${num(sumHarga)}</td>
+              <td class="num">${num(sumNota)}</td>
+              <td class="num">0</td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td class="num">${num(sumSisa)}</td>
+            </tr>
+          </tbody>
+        </table>
+        ${renderRincianFooter(s, ds.printDate)}
+      </div>
+    `;
+  }
+
+  function renderRekapJasa(ds, opts) {
+    const s = ds.school;
+    const paperClass = opts.paperSize === 'A4' ? '' : 'paper-f4';
+    const orientation = opts.orientation || 'landscape';
+    const rows = ds.rawJasaFiltered || [];
+    let sumVol = 0, sumHarga = 0;
+
+    const bodyHtml = rows.length === 0
+      ? '<tr><td colspan="12" class="text-center" style="padding:12px;">NIHIL — Tidak ada belanja jasa pada periode ini.</td></tr>'
+      : rows.map((r, idx) => {
+          const krb = getKrbInfo(r.kode_rekening, r.kelompok_rek || 'Belanja Jasa Kantor');
+          const vol = Number(r.vol) || 0;
+          const hrg = Number(r.harga_satuan) || 0;
+          const total = Math.round(vol * hrg);
+          sumVol += vol;
+          sumHarga += total;
+          return `
+            <tr>
+              <td class="text-center">${idx + 1}</td>
+              <td>${esc(r.kode_rekening || '')}</td>
+              <td>${esc(krb.kelompok)}</td>
+              <td>${esc(krb.sub)}</td>
+              <td class="text-center">${esc(r.tgl || '')}</td>
+              <td>${esc(r.no_bukti || '')}</td>
+              <td>${esc(r.uraian || '')}</td>
+              <td class="num">${num(vol)}</td>
+              <td class="text-center">${esc(r.satuan || '')}</td>
+              <td class="num">${num(hrg)}</td>
+              <td class="num">${num(total)}</td>
+              <td>${esc(r.keterangan || '')}</td>
+            </tr>
+          `;
+        }).join('');
+
+    return `
+      <div class="print-sheet ${orientation} ${paperClass}">
+        ${renderRincianHeader(s, ['RINCIAN BEBAN JASA KANTOR, SEWA, DAN KURSUS/PELATIHAN DARI DANA BOS'])}
+        <table class="print-table rincian-compact">
+          <thead>
+            <tr>
+              <th rowspan="2">No. Urut</th>
+              <th rowspan="2">Kode Rekening Belanja</th>
+              <th rowspan="2">Kelompok Rekening Belanja</th>
+              <th rowspan="2">Sub Kelompok Rekening Belanja</th>
+              <th rowspan="2">Tanggal Bukti Kwitansi / Transaksi</th>
+              <th rowspan="2">No. Bukti Kwitansi</th>
+              <th rowspan="2">Nama Jasa</th>
+              <th rowspan="2">Jumlah</th>
+              <th rowspan="2">Satuan</th>
+              <th>Harga Satuan</th>
+              <th>Harga</th>
+              <th rowspan="2">Keterangan</th>
+            </tr>
+            <tr>
+              <th>(Rp)</th>
+              <th>(Rp)</th>
+            </tr>
+            <tr class="sub-hdr">
+              <th>a</th><th>b</th><th>c</th><th>d</th><th>e</th><th>f</th><th>g</th><th>h</th><th>i</th><th>j</th><th>k = (h x j)</th><th>l</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${bodyHtml}
+            <tr class="tot-row">
+              <td colspan="7" class="text-center">TOTAL</td>
+              <td class="num">${num(sumVol)}</td>
+              <td></td>
+              <td></td>
+              <td class="num">${num(sumHarga)}</td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+        ${renderRincianFooter(s, ds.printDate)}
+      </div>
+    `;
+  }
+
+  function renderRekapKibB(ds, opts, targetSheet) {
+    const s = ds.school;
+    const paperClass = opts.paperSize === 'A4' ? '' : 'paper-f4';
+    const orientation = opts.orientation || 'landscape';
+    const rows = (ds.rawModalFiltered || []).filter((m) => m.target_sheet === targetSheet);
+    let sumHarga = 0, sumNota = 0;
+
+    const bodyHtml = rows.length === 0
+      ? `<tr><td colspan="22" class="text-center" style="padding:12px;">NIHIL — Tidak ada belanja modal ${esc(targetSheet)} pada periode ini.</td></tr>`
+      : rows.map((m, idx) => {
+          const krb = getKrbInfo(m.kode_rekening, 'Belanja Modal Peralatan dan Mesin');
+          const vol = Number(m.vol) || 1;
+          const hrg = Number(m.harga_satuan) || 0;
+          const total = Math.round(vol * hrg);
+          const jmlNota = m.jumlah_nota != null && m.jumlah_nota !== '' ? Number(m.jumlah_nota) : null;
+          sumHarga += total;
+          if (jmlNota != null) sumNota += jmlNota;
+          return `
+            <tr>
+              <td class="text-center">${idx + 1}</td>
+              <td>${esc(m.kode_rekening || '')}</td>
+              <td>${esc(krb.kelompok)}</td>
+              <td>${esc(krb.sub)}</td>
+              <td class="text-center">${esc(m.tgl || '')}</td>
+              <td>${esc(m.no_bukti || '')}</td>
+              <td>${esc(m.jenis || '-')}</td>
+              <td>${esc(m.uraian || '')}</td>
+              <td>${esc(m.merk || '-')}</td>
+              <td>${esc(m.bahan || '-')}</td>
+              <td class="text-center">${esc(m.tahun || s.tahun || 2026)}</td>
+              <td>${esc(m.no_seri || '-')}</td>
+              <td class="text-center">${esc(m.kondisi || 'Baik')}</td>
+              <td class="num">${num(vol)}</td>
+              <td class="text-center">${esc(m.satuan || 'unit')}</td>
+              <td class="num">${num(hrg)}</td>
+              <td class="num">${num(total)}</td>
+              <td class="num">${jmlNota != null ? num(jmlNota) : ''}</td>
+              <td class="num">0</td>
+              <td>${esc(m.keterangan || '')}</td>
+              <td>${esc(m.jenis || '')}</td>
+              <td>${esc(m.kode_aset || '')}</td>
+            </tr>
+          `;
+        }).join('');
+
+    return `
+      <div class="print-sheet ${orientation} ${paperClass}">
+        ${renderRincianHeader(s, ['RINCIAN BEBAN PEROLEHAN ASET TETAP', `${targetSheet} DARI DANA BOS`])}
+        <table class="print-table rincian-compact">
+          <thead>
+            <tr>
+              <th rowspan="2">No. Urut</th>
+              <th rowspan="2">Kode Rekening Belanja</th>
+              <th rowspan="2">Kelompok Rekening Belanja</th>
+              <th rowspan="2">Sub Kelompok Rekening Belanja</th>
+              <th rowspan="2">Tanggal Bukti Kwitansi</th>
+              <th rowspan="2">No. Bukti Nota/Kwitansi</th>
+              <th rowspan="2">Nama Barang Sesuai PERMENDAGRI 108</th>
+              <th rowspan="2">Nama Barang/Jenis Barang</th>
+              <th rowspan="2">Merk/ Type</th>
+              <th rowspan="2">Bahan</th>
+              <th rowspan="2">Tahun Pembuatan</th>
+              <th rowspan="2">Nomor Seri</th>
+              <th rowspan="2">Kondisi Barang</th>
+              <th rowspan="2">Jumlah Barang</th>
+              <th rowspan="2">Satuan Barang</th>
+              <th rowspan="2">Harga Satuan</th>
+              <th>Harga (Rp)</th>
+              <th>Jumlah Harga Sesuai Nota/Kuitansi</th>
+              <th>Diluar Beban Aset</th>
+              <th rowspan="2">Keterangan</th>
+              <th>Jenis Barang</th>
+              <th rowspan="2">Kode Barang</th>
+            </tr>
+            <tr>
+              <th>(Rp)</th>
+              <th>(Rp)</th>
+              <th>(Rp)</th>
+              <th>(Kode Aset Tetap)</th>
+            </tr>
+            <tr class="sub-hdr">
+              <th>a</th><th>b</th><th>c</th><th>d</th><th>e</th><th>f</th><th>g</th><th>h</th><th>i</th><th>j</th><th>k</th><th>l</th><th>m</th><th>n</th><th>o</th><th>p</th><th>q = (n x p)</th><th>r</th><th>s</th><th>t</th><th>u</th><th>v</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${bodyHtml}
+            <tr class="tot-row">
+              <td colspan="16" class="text-center">TOTAL</td>
+              <td class="num">${num(sumHarga)}</td>
+              <td class="num">${num(sumNota)}</td>
+              <td class="num">0</td>
+              <td colspan="3"></td>
+            </tr>
+          </tbody>
+        </table>
+        ${renderRincianFooter(s, ds.printDate)}
+      </div>
+    `;
+  }
+
+  function renderRekapKibE(ds, opts, targetSheet) {
+    const s = ds.school;
+    const paperClass = opts.paperSize === 'A4' ? '' : 'paper-f4';
+    const orientation = opts.orientation || 'landscape';
+    const rows = (ds.rawModalFiltered || []).filter((m) => m.target_sheet === targetSheet);
+    let sumHarga = 0, sumNota = 0;
+
+    const bodyHtml = rows.length === 0
+      ? `<tr><td colspan="21" class="text-center" style="padding:12px;">NIHIL — Tidak ada belanja modal ${esc(targetSheet)} pada periode ini.</td></tr>`
+      : rows.map((m, idx) => {
+          const krb = getKrbInfo(m.kode_rekening, 'Belanja Modal Aset Tetap Lainnya');
+          const vol = Number(m.vol) || 1;
+          const hrg = Number(m.harga_satuan) || 0;
+          const total = Math.round(vol * hrg);
+          const jmlNota = m.jumlah_nota != null && m.jumlah_nota !== '' ? Number(m.jumlah_nota) : null;
+          sumHarga += total;
+          if (jmlNota != null) sumNota += jmlNota;
+          return `
+            <tr>
+              <td class="text-center">${idx + 1}</td>
+              <td>${esc(m.kode_rekening || '')}</td>
+              <td>${esc(krb.kelompok)}</td>
+              <td>${esc(krb.sub)}</td>
+              <td class="text-center">${esc(m.tgl || '')}</td>
+              <td>${esc(m.no_bukti || '')}</td>
+              <td>${esc(m.jenis || '-')}</td>
+              <td>${esc(m.uraian || '')}</td>
+              <td>${esc(m.judul || '-')}</td>
+              <td>${esc(m.pencipta || '-')}</td>
+              <td>${esc(m.bahan || '-')}</td>
+              <td class="text-center">${esc(m.kondisi || 'Baik')}</td>
+              <td class="num">${num(vol)}</td>
+              <td class="text-center">${esc(m.satuan || 'eksemplar')}</td>
+              <td class="num">${num(hrg)}</td>
+              <td class="num">${num(total)}</td>
+              <td class="num">${jmlNota != null ? num(jmlNota) : ''}</td>
+              <td class="num">0</td>
+              <td>${esc(m.keterangan || '')}</td>
+              <td>${esc(m.jenis || '')}</td>
+              <td>${esc(m.kode_aset || '')}</td>
+            </tr>
+          `;
+        }).join('');
+
+    return `
+      <div class="print-sheet ${orientation} ${paperClass}">
+        ${renderRincianHeader(s, ['RINCIAN BEBAN PEROLEHAN ASET TETAP', `${targetSheet} DARI DANA BOS`])}
+        <table class="print-table rincian-compact">
+          <thead>
+            <tr>
+              <th rowspan="2">No. Urut</th>
+              <th rowspan="2">Kode Rekening Belanja</th>
+              <th rowspan="2">Kelompok Rekening Belanja</th>
+              <th rowspan="2">Sub Kelompok Rekening Belanja</th>
+              <th rowspan="2">Tanggal Bukti Kwitansi</th>
+              <th rowspan="2">No. Bukti Nota/Kwitansi</th>
+              <th rowspan="2">Nama Barang Sesuai PERMENDAGRI 108</th>
+              <th rowspan="2">Nama Barang/Jenis Barang</th>
+              <th rowspan="2">Judul</th>
+              <th rowspan="2">Pencipta</th>
+              <th rowspan="2">Bahan</th>
+              <th rowspan="2">Kondisi Barang</th>
+              <th rowspan="2">Jumlah Barang</th>
+              <th rowspan="2">Satuan Barang</th>
+              <th rowspan="2">Harga Satuan</th>
+              <th>Harga (Rp)</th>
+              <th>Jumlah Harga Sesuai Nota/Kuitansi</th>
+              <th>Diluar Beban Aset</th>
+              <th rowspan="2">Keterangan</th>
+              <th>Jenis Barang</th>
+              <th rowspan="2">Kode Barang</th>
+            </tr>
+            <tr>
+              <th>(Rp)</th>
+              <th>(Rp)</th>
+              <th>(Rp)</th>
+              <th>(Kode Aset Tetap)</th>
+            </tr>
+            <tr class="sub-hdr">
+              <th>a</th><th>b</th><th>c</th><th>d</th><th>e</th><th>f</th><th>g</th><th>h</th><th>i</th><th>j</th><th>k</th><th>l</th><th>m</th><th>n</th><th>o</th><th>p = (m x o)</th><th>q</th><th>r</th><th>s</th><th>t</th><th>u</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${bodyHtml}
+            <tr class="tot-row">
+              <td colspan="15" class="text-center">TOTAL</td>
+              <td class="num">${num(sumHarga)}</td>
+              <td class="num">${num(sumNota)}</td>
+              <td class="num">0</td>
+              <td colspan="3"></td>
+            </tr>
+          </tbody>
+        </table>
+        ${renderRincianFooter(s, ds.printDate)}
+      </div>
+    `;
   }
 
   function sigStdTwo(school, leftRoleLines, leftName, leftNip, rightDate, rightRoleLines, rightName, rightNip) {
@@ -1221,7 +1667,13 @@ window.PrintTemplates = (function () {
     { id: 'format7', label: 'Format 7 — BASO (Stock Opname)', orientation: 'portrait' },
     { id: 'format8b', label: 'Format 8 B — Mutasi Bulanan', orientation: 'landscape' },
     { id: 'format8t', label: 'Format 8 T — Mutasi Tahunan', orientation: 'landscape' },
-    { id: 'kartu_barang', label: 'Kartu Barang (Format 9)', orientation: 'portrait' }
+    { id: 'kartu_barang', label: 'Kartu Barang (Format 9)', orientation: 'portrait' },
+    { id: 'rekap_persediaan', label: 'Rincian Persediaan', orientation: 'landscape' },
+    { id: 'rekap_jasa', label: 'Rincian Jasa & Sewa', orientation: 'landscape' },
+    { id: 'rekap_kib_b_kap', label: 'KIB B Kapitalisasi', orientation: 'landscape' },
+    { id: 'rekap_kib_b_nonkap', label: 'KIB B Tidak Kapitalisasi', orientation: 'landscape' },
+    { id: 'rekap_kib_e_kap', label: 'KIB E Kapitalisasi', orientation: 'landscape' },
+    { id: 'rekap_kib_e_nonkap', label: 'KIB E Tidak Kapitalisasi', orientation: 'landscape' }
   ];
 
   function render(formatId, bundle, opts = {}) {
@@ -1236,6 +1688,12 @@ window.PrintTemplates = (function () {
     if (formatId === 'format8b') return { html: renderFormat8(ds, opts, false), dataset: ds };
     if (formatId === 'format8t') return { html: renderFormat8(ds, opts, true), dataset: ds };
     if (formatId === 'kartu_barang') return { html: renderKartuBarang(ds, opts), dataset: ds };
+    if (formatId === 'rekap_persediaan') return { html: renderRekapPersediaan(ds, opts), dataset: ds };
+    if (formatId === 'rekap_jasa') return { html: renderRekapJasa(ds, opts), dataset: ds };
+    if (formatId === 'rekap_kib_b_kap') return { html: renderRekapKibB(ds, opts, 'KIB B KAPITALISASI'), dataset: ds };
+    if (formatId === 'rekap_kib_b_nonkap') return { html: renderRekapKibB(ds, opts, 'KIB B TIDAK KAPITALISASI'), dataset: ds };
+    if (formatId === 'rekap_kib_e_kap') return { html: renderRekapKibE(ds, opts, 'KIB E KAPITALISASI'), dataset: ds };
+    if (formatId === 'rekap_kib_e_nonkap') return { html: renderRekapKibE(ds, opts, 'KIB E TIDAK KAPITALISASI'), dataset: ds };
     return { html: '<div class="print-sheet portrait"><p class="text-center">Format cetak tidak dikenali.</p></div>', dataset: ds };
   }
 
