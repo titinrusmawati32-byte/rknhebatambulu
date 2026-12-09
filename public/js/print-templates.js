@@ -76,9 +76,11 @@ window.PrintTemplates = (function () {
   }
 
   function kopHeader(school) {
+    const leftLogo = school.logo_dinas_dataurl || 'assets/logo-jember.jpg';
+    const rightLogo = school.logo_lembaga_dataurl || 'assets/logo-tutwuri.jpg';
     return `
       <div class="kop-surat">
-        <img src="assets/logo-jember.jpg" class="kop-logo" alt="Logo Kab. Jember" />
+        <img src="${esc(leftLogo)}" class="kop-logo" alt="Logo Dinas Pendidikan" />
         <div class="kop-center">
           <div class="kop-line-1">PEMERINTAH KABUPATEN JEMBER</div>
           <div class="kop-line-2">DINAS PENDIDIKAN</div>
@@ -88,7 +90,7 @@ window.PrintTemplates = (function () {
             ${esc(school.alamat || '-')}${school.desa ? ', ' + esc(school.desa) : ''}${school.kecamatan ? ', Kec. ' + esc(school.kecamatan) : ''} &nbsp;|&nbsp; NPSN: ${esc(school.npsn || '-')}
           </div>
         </div>
-        <img src="assets/logo-tutwuri.jpg" class="kop-logo" alt="Logo Tut Wuri Handayani" />
+        <img src="${esc(rightLogo)}" class="kop-logo" alt="Logo Lembaga" />
       </div>
     `;
   }
@@ -995,28 +997,26 @@ window.PrintTemplates = (function () {
 
         <p class="doc-para">Demikian Berita Acara Stock Opname ini dibuat dengan penuh rasa tanggung jawab untuk dipergunakan sebagaimana mestinya.</p>
 
-        <div class="sig-grid three">
+        <div class="sig-grid two">
           <div class="sig-box">
-            <div>&nbsp;</div>
-            <div>Pemeriksa Barang,<br>Bendahara BOSP</div>
+            <div>Pemeriksa<br>Bendahara</div>
             <div class="sig-space"></div>
             <div class="sig-name">${esc(s.bendahara_nama || '..............................')}</div>
             <div>NIP. ${esc(s.bendahara_nip || '-')}</div>
           </div>
           <div class="sig-box">
-            <div>&nbsp;</div>
-            <div>Mengetahui,<br>Kepala Satuan Pendidikan</div>
-            <div class="sig-space"></div>
-            <div class="sig-name">${esc(s.ks_nama || '..............................')}</div>
-            <div>NIP. ${esc(s.ks_nip || '-')}</div>
-          </div>
-          <div class="sig-box">
-            <div class="sig-date">${esc(kotaTtd(s))}, ${dateIndo(ds.printDate)}</div>
-            <div>Yang Diperiksa,<br>Pengurus Barang</div>
+            <div>Yang Diperiksa<br>Pengurus Barang</div>
             <div class="sig-space"></div>
             <div class="sig-name">${esc(s.pengurus_nama || '..............................')}</div>
             <div>NIP. ${esc(s.pengurus_nip || '-')}</div>
           </div>
+        </div>
+
+        <div class="sig-box" style="margin:18px auto 0;text-align:center;">
+          <div>Mengetahui<br>Kepala Satuan Pendidikan<br>${esc(s.nama_lembaga || '')}</div>
+          <div class="sig-space"></div>
+          <div class="sig-name">${esc(s.ks_nama || '..............................')}</div>
+          <div>NIP. ${esc(s.ks_nip || '-')}</div>
         </div>
       </div>
     `;

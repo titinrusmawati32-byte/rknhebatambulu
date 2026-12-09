@@ -384,9 +384,21 @@ async function runTests() {
     assert.strictEqual(offRes.status, 400);
 
     const htmlUpdated = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
-    for (const idAttr of ['data-tab="update"', 'id="tab-update"', 'id="badgeUpdate"', 'id="btnUpdateCheckNow"', 'id="btnUpdateApplyOnline"', 'id="inpOfflineUpdateZip"']) {
+    for (const idAttr of ['data-tab="update"', 'id="tab-update"', 'id="badgeUpdate"', 'id="btnUpdateCheckNow"', 'id="btnUpdateApplyOnline"', 'id="inpOfflineUpdateZip"', 'id="inpLogoDinas"', 'id="inpLogoLembaga"']) {
       assert.ok(htmlUpdated.includes(idAttr), `Missing Update UI element ${idAttr}`);
     }
+    const customLogoBundle = {
+      ...sbjWithPenerima,
+      school: {
+        ...sbjWithPenerima.school,
+        logo_dinas_dataurl: 'data:image/png;base64,iVBORw0KGgo=',
+        logo_lembaga_dataurl: 'data:image/png;base64,iVBORw0KGgo2='
+      }
+    };
+    const f7Custom = PrintB.render('format7', customLogoBundle, { paperSize: 'F4' });
+    assert.ok(f7Custom.html.includes('data:image/png;base64,iVBORw0KGgo='));
+    assert.ok(f7Custom.html.includes('data:image/png;base64,iVBORw0KGgo2='));
+    assert.ok(f7Custom.html.includes('sig-grid two') && f7Custom.html.includes('Yang Diperiksa<br>Pengurus Barang'));
     const liteUpd = require('../lib/lite-updater');
     assert.strictEqual(liteUpd.resolveFeedUrl({ updateConfig: { githubOwner: 'GANTI_USERNAME_GITHUB', githubRepo: 'x' } }), '');
     assert.strictEqual(

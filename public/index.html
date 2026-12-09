@@ -306,6 +306,45 @@
         <div class="card">
           <div class="card-header">
             <div>
+              <h2>Logo Kop Surat (Format 1–8 &amp; Kartu Barang)</h2>
+              <p>Unggah logo Dinas Pendidikan (kiri) dan logo Lembaga/Sekolah (kanan). Jika belum diunggah, otomatis memakai logo bawaan.</p>
+            </div>
+          </div>
+          <div class="dashboard-two-col">
+            <div style="display:flex;align-items:center;gap:14px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;">
+              <img id="prevLogoDinas" src="assets/logo-jember.jpg" alt="Preview Logo Dinas" style="width:64px;height:64px;object-fit:contain;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:4px;" />
+              <div style="flex:1;">
+                <div style="font-weight:700;font-size:13.5px;">Logo Dinas Pendidikan (Kiri)</div>
+                <div class="muted" style="font-size:12px;margin-bottom:8px;">Format PNG/JPG (otomatis diperkecil agar hemat memori).</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <label class="btn btn-primary" style="cursor:pointer;padding:6px 12px;font-size:12.5px;">
+                    Upload Logo Dinas
+                    <input id="inpLogoDinas" type="file" accept="image/*" hidden />
+                  </label>
+                  <button type="button" id="btnResetLogoDinas" class="btn btn-secondary" style="padding:6px 10px;font-size:12.5px;">Reset Default</button>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;">
+              <img id="prevLogoLembaga" src="assets/logo-tutwuri.jpg" alt="Preview Logo Lembaga" style="width:64px;height:64px;object-fit:contain;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:4px;" />
+              <div style="flex:1;">
+                <div style="font-weight:700;font-size:13.5px;">Logo Lembaga / Sekolah (Kanan)</div>
+                <div class="muted" style="font-size:12px;margin-bottom:8px;">Format PNG/JPG (otomatis diperkecil agar hemat memori).</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <label class="btn btn-primary" style="cursor:pointer;padding:6px 12px;font-size:12.5px;">
+                    Upload Logo Lembaga
+                    <input id="inpLogoLembaga" type="file" accept="image/*" hidden />
+                  </label>
+                  <button type="button" id="btnResetLogoLembaga" class="btn btn-secondary" style="padding:6px 10px;font-size:12.5px;">Reset Default</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
               <h2>Daftar Nama Penerima / Peminta Barang Persediaan</h2>
               <p>Tambahkan siapa saja guru, operator, atau pegawai yang boleh menerima barang. Daftar ini muncul sebagai pilihan klik di menu <strong>Persediaan</strong> serta di <strong>SPB / BAST Distribusi</strong>.</p>
             </div>

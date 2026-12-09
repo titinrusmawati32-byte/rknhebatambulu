@@ -159,6 +159,10 @@
         input.value = school[input.name] != null ? school[input.name] : '';
       });
     }
+    const prevDinas = document.getElementById('prevLogoDinas');
+    if (prevDinas) prevDinas.src = school.logo_dinas_dataurl || 'assets/logo-jember.jpg';
+    const prevLembaga = document.getElementById('prevLogoLembaga');
+    if (prevLembaga) prevLembaga.src = school.logo_lembaga_dataurl || 'assets/logo-tutwuri.jpg';
 
     renderPenerimaMaster();
     renderBulkPenerimaSelect();
@@ -649,6 +653,54 @@
 
     document.getElementById('btnShowRules')?.addEventListener('click', () => {
       document.getElementById('modalRules')?.classList.remove('hidden');
+    });
+
+    const handleLogoUpload = (fieldKey, file, label) => {
+      if (!file || !state.bundle) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 220;
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx2d = canvas.getContext('2d');
+          ctx2d.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/png');
+          persistBundle({ ...state.bundle, school: { ...state.bundle.school, [fieldKey]: dataUrl } });
+          toast(`${label} berhasil diperbarui & disimpan`, 'success');
+        };
+        img.onerror = () => toast('File gambar logo tidak valid.', 'error');
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    };
+
+    document.getElementById('inpLogoDinas')?.addEventListener('change', (e) => {
+      handleLogoUpload('logo_dinas_dataurl', e.target.files[0], 'Logo Dinas Pendidikan');
+      e.target.value = '';
+    });
+    document.getElementById('inpLogoLembaga')?.addEventListener('change', (e) => {
+      handleLogoUpload('logo_lembaga_dataurl', e.target.files[0], 'Logo Lembaga');
+      e.target.value = '';
+    });
+    document.getElementById('btnResetLogoDinas')?.addEventListener('click', () => {
+      if (!state.bundle) return;
+      const nextSchool = { ...state.bundle.school };
+      delete nextSchool.logo_dinas_dataurl;
+      persistBundle({ ...state.bundle, school: nextSchool });
+      toast('Logo Dinas dikembalikan ke bawaan', 'info');
+    });
+    document.getElementById('btnResetLogoLembaga')?.addEventListener('click', () => {
+      if (!state.bundle) return;
+      const nextSchool = { ...state.bundle.school };
+      delete nextSchool.logo_lembaga_dataurl;
+      persistBundle({ ...state.bundle, school: nextSchool });
+      toast('Logo Lembaga dikembalikan ke bawaan', 'info');
     });
 
     document.querySelectorAll('[data-close]').forEach((el) => {
