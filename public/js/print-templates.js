@@ -417,8 +417,18 @@ window.PrintTemplates = (function () {
     };
   }
 
-  function renderRincianHeader(s, titleLines) {
+  function resolveTahapLabel(s, period) {
+    const pk = period && period.key ? String(period.key) : '';
+    if (pk === 'TAHAP_1') return '1 (Januari-Juni)';
+    if (pk === 'TAHAP_2') return '2 (Juli-Desember)';
+    if (pk === 'SEMUA') return '1 & 2 (Januari-Desember)';
+    if (period && period.label) return period.label;
+    return s.tahap || '-';
+  }
+
+  function renderRincianHeader(s, titleLines, period) {
     const tahun = s.tahun || 2026;
+    const tahapLabel = resolveTahapLabel(s, period);
     return `
       <div class="doc-title" style="margin-top:0;">${titleLines.map((t) => `<div>${esc(t)}</div>`).join('')}</div>
       <div class="doc-subtitle" style="font-weight:700;margin-bottom:6px;">TAHUN ${esc(tahun)}</div>
@@ -429,7 +439,7 @@ window.PrintTemplates = (function () {
           <tr><td>Kabupaten</td><td>:</td><td>JEMBER</td></tr>
           <tr><td>Propinsi</td><td>:</td><td>JAWA TIMUR</td></tr>
         </table>
-        <div>Tahap ke : <strong>${esc(s.tahap || '-')}</strong></div>
+        <div>Tahap ke : <strong>${esc(tahapLabel)}</strong></div>
       </div>
     `;
   }
@@ -488,7 +498,7 @@ window.PrintTemplates = (function () {
 
     return `
       <div class="print-sheet ${orientation} ${paperClass}">
-        ${renderRincianHeader(s, ['RINCIAN BEBAN BARANG PERSEDIAAN DARI DANA BOS'])}
+        ${renderRincianHeader(s, ['RINCIAN BEBAN BARANG PERSEDIAAN DARI DANA BOS'], ds.period)}
         <table class="print-table rincian-compact">
           <thead>
             <tr style="background:#ffff00;color:#000">
@@ -579,7 +589,7 @@ window.PrintTemplates = (function () {
 
     return `
       <div class="print-sheet ${orientation} ${paperClass}">
-        ${renderRincianHeader(s, ['RINCIAN BEBAN JASA KANTOR, SEWA, DAN KURSUS/PELATIHAN DARI DANA BOS'])}
+        ${renderRincianHeader(s, ['RINCIAN BEBAN JASA KANTOR, SEWA, DAN KURSUS/PELATIHAN DARI DANA BOS'], ds.period)}
         <table class="print-table rincian-compact">
           <thead>
             <tr style="background:#ffff00;color:#000">
@@ -668,7 +678,7 @@ window.PrintTemplates = (function () {
 
     return `
       <div class="print-sheet ${orientation} ${paperClass}">
-        ${renderRincianHeader(s, ['RINCIAN BEBAN PEROLEHAN ASET TETAP', `${targetSheet} DARI DANA BOS`])}
+        ${renderRincianHeader(s, ['RINCIAN BEBAN PEROLEHAN ASET TETAP', `${targetSheet} DARI DANA BOS`], ds.period)}
         <table class="print-table rincian-compact">
           <thead>
             <tr style="background:#9999ff;color:#000">
@@ -767,7 +777,7 @@ window.PrintTemplates = (function () {
 
     return `
       <div class="print-sheet ${orientation} ${paperClass}">
-        ${renderRincianHeader(s, ['RINCIAN BEBAN PEROLEHAN ASET TETAP', `${targetSheet} DARI DANA BOS`])}
+        ${renderRincianHeader(s, ['RINCIAN BEBAN PEROLEHAN ASET TETAP', `${targetSheet} DARI DANA BOS`], ds.period)}
         <table class="print-table rincian-compact">
           <thead>
             <tr style="background:#9999ff;color:#000">
