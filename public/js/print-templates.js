@@ -387,6 +387,16 @@ window.PrintTemplates = (function () {
         const d = parseIso(r.tgl) ? r.tgl : '';
         return !d || (d >= start && d <= end);
       }),
+      rawNonPersFiltered: (Array.isArray(bundle.pakai_habis_non_persediaan) ? bundle.pakai_habis_non_persediaan : []).filter((r) => {
+        if (!periodKey || periodKey === 'SEMUA') return true;
+        const d = parseIso(r.tgl) ? r.tgl : '';
+        return !d || (d >= start && d <= end);
+      }),
+      rawPerjadinFiltered: (Array.isArray(bundle.perjalanan_dinas) ? bundle.perjalanan_dinas : []).filter((r) => {
+        if (!periodKey || periodKey === 'SEMUA') return true;
+        const d = parseIso(r.tgl) ? r.tgl : '';
+        return !d || (d >= start && d <= end);
+      }),
       rawModalFiltered: (Array.isArray(bundle.modal) ? bundle.modal : []).filter((r) => {
         if (!periodKey || periodKey === 'SEMUA') return true;
         const d = parseIso(r.tgl) ? r.tgl : '';
@@ -1000,6 +1010,360 @@ window.PrintTemplates = (function () {
           ${renderSigSpace(school, rightRoleLines, rightName)}
           <div class="sig-name">${esc(rightName || '..............................')}</div>
           <div>${rightNip && rightNip !== '-' ? 'NIP. ' + esc(rightNip) : 'NIP. -'}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function sumFilteredRows(arr) {
+    return (arr || []).reduce((acc, r) => acc + Math.round((Number(r.vol) || 1) * (Number(r.harga_satuan) || 0)), 0);
+  }
+
+  function renderCoverRekon(ds, opts) {
+    const s = ds.school;
+    const paperClass = opts.paperSize === 'A4' ? '' : 'paper-f4';
+    const orientation = opts.orientation || 'portrait';
+    const tahun = s.tahun || 2026;
+    const tahapLbl = resolveTahapLabel(s, ds.range);
+    const leftLogo = s.logo_dinas_dataurl || 'assets/logo-jember.jpg';
+    const rightLogo = s.logo_lembaga_dataurl || 'assets/logo-tutwuri.jpg';
+
+    return `
+      <div class="print-sheet ${orientation} ${paperClass}" style="display:flex;flex-direction:column;justify-content:space-between;text-align:center;border:3px double #000;padding:18mm 14mm;">
+        <div>
+          <div style="display:flex;justify-content:center;align-items:center;gap:28px;margin-bottom:14px;">
+            <img src="${esc(leftLogo)}" style="width:82px;height:82px;object-fit:contain;" alt="Logo Dinas" />
+            <img src="${esc(rightLogo)}" style="width:82px;height:82px;object-fit:contain;" alt="Logo Lembaga" />
+          </div>
+          <div style="font-family:Arial,sans-serif;font-weight:800;font-size:13pt;letter-spacing:0.6px;">PEMERINTAH KABUPATEN JEMBER</div>
+          <div style="font-family:Arial,sans-serif;font-weight:700;font-size:12pt;margin-top:2px;">DINAS PENDIDIKAN</div>
+          <div style="font-family:Arial,sans-serif;font-weight:700;font-size:11pt;margin-top:2px;">KORWIL BIDANG PENDIDIKAN KECAMATAN ${esc(s.kecamatan || 'AMBULU')}</div>
+        </div>
+
+        <div style="margin:24px 0;">
+          <div style="font-family:Arial,sans-serif;font-weight:900;font-size:18pt;line-height:1.35;border-top:2px solid #000;border-bottom:2px solid #000;padding:14px 8px;">
+            LAPORAN PERTANGGUNGJAWABAN<br/>
+            REKONSILIASI DANA BOSP<br/>
+            <span style="font-size:13pt;font-weight:700;">ASET TETAP, PERSEDIAAN, PEMELIHARAAN, JASA, PAKAI HABIS &amp; PERJALANAN DINAS</span>
+          </div>
+          <div style="font-family:Arial,sans-serif;font-weight:700;font-size:13pt;margin-top:14px;">
+            SEMESTER / TAHAP : ${esc(tahapLbl)}<br/>
+            TAHUN ANGGARAN ${esc(tahun)}
+          </div>
+        </div>
+
+        <div style="font-family:Arial,sans-serif;">
+          <div style="font-size:12pt;font-weight:700;margin-bottom:4px;">DISUSUN OLEH :</div>
+          <div style="font-size:15pt;font-weight:900;text-transform:uppercase;">${esc(s.nama_lembaga || '-')}</div>
+          <div style="font-size:10.5pt;margin-top:4px;">NPSN : ${esc(s.npsn || '-')} &nbsp;|&nbsp; Kode Lokasi : ${esc(s.kode_lokasi || '-')}</div>
+          <div style="font-size:10pt;margin-top:3px;">${esc(s.alamat || '-')}${s.desa ? ', ' + esc(s.desa) : ''}, Kec. ${esc(s.kecamatan || 'AMBULU')}, Kab. Jember</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderLembarVerifikasi(ds, opts) {
+    const s = ds.school;
+    const paperClass = opts.paperSize === 'A4' ? '' : 'paper-f4';
+    const orientation = opts.orientation || 'portrait';
+    const tahun = s.tahun || 2026;
+    const tahapLbl = resolveTahapLabel(s, ds.range);
+
+    const modalAll = ds.rawModalFiltered || [];
+    const sumModalSheet = (sheetName) => sumFilteredRows(modalAll.filter((m) => m.target_sheet === sheetName));
+    const kibBKap = sumModalSheet('KIB B KAPITALISASI');
+    const kibEKap = sumModalSheet('KIB E KAPITALISASI');
+    const kibBNon = sumModalSheet('KIB B TIDAK KAPITALISASI');
+    const kibENon = sumModalSheet('KIB E TIDAK KAPITALISASI');
+    const persTot = sumFilteredRows(ds.rawPersFiltered);
+    const pemTot = sumFilteredRows(ds.rawPemeliharaanFiltered);
+    const jasaTot = sumFilteredRows(ds.rawJasaFiltered);
+    const nonPersTot = sumFilteredRows(ds.rawNonPersFiltered);
+    const perjadinTot = sumFilteredRows(ds.rawPerjadinFiltered);
+
+    const berkasList = [
+      'Sampul',
+      'Lembar Verifikasi',
+      'Rekapitulasi Belanja Modal',
+      'Rekapitulasi Belanja Barang dan Jasa',
+      'Rincian Beban KIB B Kapitalisasi + Foto Copy Nota/Kuitansi',
+      'Rincian Beban KIB E Kapitalisasi + Foto Copy Nota/Kuitansi',
+      'Rincian Beban KIB B Tidak Kapitalisasi + Foto Copy Nota/Kuitansi',
+      'Rincian Beban KIB E Tidak Kapitalisasi + Foto Copy Nota/Kuitansi',
+      'Rincian Beban Persediaan + Foto Copy Nota/Kuitansi',
+      'Rincian Beban Pemeliharaan + Foto Copy Nota/Kuitansi',
+      'Rincian Beban Jasa + Foto Copy Nota/Kuitansi',
+      'Rincian Beban Pakai Habis non persediaan + Foto Copy Nota/Kuitansi',
+      'Rincian Beban Perjalanan Dinas + Foto Copy Nota/Kuitansi',
+      'Format 1 s/d Format 8 Persediaan',
+      'Foto Copy Kartu Barang',
+      'Foto Copy Rekening Bos',
+      `Foto Copy Arkas ${tahun}`
+    ];
+
+    const verifBlocks = [
+      ['JUMLAH BEBAN PEROLEHAN ASET TETAP KIB B KAPITALISASI', 'FORM RINCIAN ASET TETAP KIB B KAPITALISASI', kibBKap],
+      ['JUMLAH BEBAN PEROLEHAN ASET TETAP KIB E KAPITALISASI', 'FORM RINCIAN ASET TETAP KIB E KAPITALISASI', kibEKap],
+      ['JUMLAH BEBAN PEROLEHAN ASET TETAP KIB B TIDAK KAPITALISASI', 'FORM RINCIAN ASET TETAP KIB B TIDAK KAPITALISASI', kibBNon],
+      ['JUMLAH BEBAN PEROLEHAN ASET TETAP KIB E TIDAK KAPITALISASI', 'FORM RINCIAN ASET TETAP KIB E TIDAK KAPITALISASI', kibENon],
+      ['JUMLAH BEBAN BARANG PERSEDIAAN', 'FORM RINCIAN BEBAN PERSEDIAAN', persTot],
+      ['JUMLAH BEBAN BARANG PEMELIHARAAN', 'FORM RINCIAN BEBAN PEMELIHARAAN', pemTot],
+      ['JUMLAH BEBAN JASA', 'FORM RINCIAN JASA', jasaTot],
+      ['JUMLAH BEBAN PAKAI HABIS NON PERSEDIAAN', 'FORM RINCIAN PAKAI HABIS NON PERSEDIAAN', nonPersTot],
+      ['JUMLAH BEBAN PERJALANAN DINAS', 'FORM RINCIAN PERJALANAN DINAS', perjadinTot]
+    ];
+
+    return `
+      <div class="print-sheet ${orientation} ${paperClass}" style="font-size:8.2pt;">
+        <div class="doc-title" style="margin-top:0;">LEMBAR VERIFIKASI</div>
+        <div class="doc-subtitle">ASET TETAP, PERSEDIAAN, PEMELIHARAAN, JASA, PAKAI HABIS, DAN PERJALANAN DINAS</div>
+        <div class="doc-subtitle" style="margin-bottom:6px;">SEMESTER / TAHAP KE : ${esc(tahapLbl)} &nbsp;|&nbsp; TAHUN ${esc(tahun)}</div>
+
+        <table class="info-table" style="font-size:8.5pt;margin-bottom:6px;">
+          <tr><td style="width:110px;">Nama Sekolah</td><td style="width:10px;">:</td><td><strong>${esc(s.nama_lembaga || '-')}</strong></td><td style="width:80px;">NPSN</td><td style="width:10px;">:</td><td>${esc(s.npsn || '-')}</td></tr>
+          <tr><td>Kecamatan</td><td>:</td><td>${esc(s.kecamatan || 'AMBULU')}</td><td>Kabupaten</td><td>:</td><td>JEMBER</td></tr>
+        </table>
+
+        <table class="print-table" style="font-size:7.6pt;margin-bottom:8px;">
+          <thead>
+            <tr><th style="width:28px;">No</th><th>Berkas Kelengkapan</th><th style="width:65px;">Ceklist</th></tr>
+          </thead>
+          <tbody>
+            ${berkasList.map((b, i) => `
+              <tr>
+                <td class="text-center">${i + 1}</td>
+                <td>${esc(b)}</td>
+                <td class="text-center">[ &nbsp; ]</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+
+        <table class="print-table" style="font-size:7.4pt;">
+          <thead>
+            <tr>
+              <th>Kategori Beban</th>
+              <th>Pagu / Total Form Rincian</th>
+              <th>Sesuai Nota / Kuitansi</th>
+              <th>Diluar Beban</th>
+              <th>Selisih</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${verifBlocks.map(([title, formLbl, val]) => `
+              <tr>
+                <td><strong>${esc(title)}</strong><br/><span style="font-size:6.8pt;">${esc(formLbl)}</span></td>
+                <td class="num">${num(val)}</td>
+                <td class="num">${num(val)}</td>
+                <td class="num">0</td>
+                <td class="num">0</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+
+        <table class="info-table" style="font-size:8.5pt;margin-top:10px;">
+          <tr><td style="width:120px;">Tanda Tangan</td><td style="width:10px;">:</td><td style="width:180px;">........................................</td><td style="width:110px;">Diterima Tanggal</td><td style="width:10px;">:</td><td>........................................</td></tr>
+          <tr><td></td><td></td><td></td><td>Petugas Verifikasi</td><td>:</td><td>........................................</td></tr>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderRekapBarjas(ds, opts) {
+    const s = ds.school;
+    const paperClass = opts.paperSize === 'A4' ? '' : 'paper-f4';
+    const orientation = opts.orientation || 'landscape';
+    const tahun = s.tahun || 2026;
+    const tahapLbl = resolveTahapLabel(s, ds.range);
+
+    const persTot = sumFilteredRows(ds.rawPersFiltered);
+    const jasaRows = ds.rawJasaFiltered || [];
+    let jasaKantor = 0, jasaSewa = 0, jasaKursus = 0;
+    for (const r of jasaRows) {
+      const amt = Math.round((Number(r.vol) || 1) * (Number(r.harga_satuan) || 0));
+      const kr = String(r.kode_rekening || '');
+      const ur = String(r.uraian || '').toLowerCase();
+      if (kr === '5.1.02.02.01.0066' || /kursus|pelatihan|bimtek|sosialisasi/.test(ur)) jasaKursus += amt;
+      else if (/sewa/.test(ur) || /^5\.1\.02\.02\.0[456]/.test(kr)) jasaSewa += amt;
+      else jasaKantor += amt;
+    }
+    const jasaTot = jasaKantor + jasaSewa + jasaKursus;
+
+    const pemRows = ds.rawPemeliharaanFiltered || [];
+    let pemAlat = 0, pemBangunan = 0, pemSeni = 0;
+    for (const r of pemRows) {
+      const amt = Math.round((Number(r.vol) || 1) * (Number(r.harga_satuan) || 0));
+      const ur = String(r.uraian || '').toLowerCase();
+      if (/gedung|bangunan|ruang|atap|cat|keramik/.test(ur)) pemBangunan += amt;
+      else if (/seni|musik|drumband|buku/.test(ur)) pemSeni += amt;
+      else pemAlat += amt;
+    }
+    const pemTot = pemAlat + pemBangunan + pemSeni;
+    const perjadinTot = sumFilteredRows(ds.rawPerjadinFiltered);
+    const grandTotal = persTot + jasaTot + pemTot + perjadinTot;
+
+    return `
+      <div class="print-sheet ${orientation} ${paperClass}">
+        <div class="doc-title" style="margin-top:0;">REKAPITULASI KLASIFIKASI BELANJA BARANG DAN JASA BOS</div>
+        <div class="doc-subtitle" style="margin-bottom:8px;">SEMESTER / TAHAP : ${esc(tahapLbl)} &nbsp;|&nbsp; TAHUN ${esc(tahun)}</div>
+
+        <table class="print-table rincian-compact">
+          <thead>
+            <tr>
+              <th rowspan="2">NO</th>
+              <th rowspan="2">NAMA SEKOLAH</th>
+              <th rowspan="2">KECAMATAN</th>
+              <th colspan="2">BELANJA PERSEDIAAN</th>
+              <th colspan="4">BELANJA JASA</th>
+              <th colspan="4">BELANJA PEMELIHARAAN</th>
+              <th colspan="2">BELANJA PERJALANAN DINAS</th>
+              <th rowspan="2">JUMLAH TOTAL</th>
+            </tr>
+            <tr>
+              <th>Belanja Barang Pakai Habis</th>
+              <th>JUMLAH</th>
+              <th>Belanja Jasa Kantor</th>
+              <th>Belanja Sewa</th>
+              <th>Belanja Kursus</th>
+              <th>JUMLAH</th>
+              <th>Belanja Pemeliharaan Alat</th>
+              <th>Belanja Pemeliharaan Bangunan</th>
+              <th>Belanja Pemeliharaan Barang Bercorak Kesenian</th>
+              <th>JUMLAH</th>
+              <th>Belanja Perjalanan Dinas Dalam Negeri</th>
+              <th>JUMLAH</th>
+            </tr>
+            <tr class="sub-hdr">
+              <th>a</th><th>b</th><th>c</th><th>d</th><th>e (d)</th><th>f</th><th>g</th><th>h</th><th>i (f+g+h)</th><th>j</th><th>k</th><th>l</th><th>m (j+k+l)</th><th>n</th><th>o (n)</th><th>t (e+i+m+o)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-center">1</td>
+              <td>${esc(s.nama_lembaga || '-')}</td>
+              <td class="text-center">${esc(s.kecamatan || 'AMBULU')}</td>
+              <td class="num">${num(persTot)}</td>
+              <td class="num">${num(persTot)}</td>
+              <td class="num">${num(jasaKantor)}</td>
+              <td class="num">${num(jasaSewa)}</td>
+              <td class="num">${num(jasaKursus)}</td>
+              <td class="num">${num(jasaTot)}</td>
+              <td class="num">${num(pemAlat)}</td>
+              <td class="num">${num(pemBangunan)}</td>
+              <td class="num">${num(pemSeni)}</td>
+              <td class="num">${num(pemTot)}</td>
+              <td class="num">${num(perjadinTot)}</td>
+              <td class="num">${num(perjadinTot)}</td>
+              <td class="num"><strong>${num(grandTotal)}</strong></td>
+            </tr>
+            <tr class="tot-row">
+              <td colspan="3" class="text-center">JUMLAH</td>
+              <td class="num">${num(persTot)}</td>
+              <td class="num">${num(persTot)}</td>
+              <td class="num">${num(jasaKantor)}</td>
+              <td class="num">${num(jasaSewa)}</td>
+              <td class="num">${num(jasaKursus)}</td>
+              <td class="num">${num(jasaTot)}</td>
+              <td class="num">${num(pemAlat)}</td>
+              <td class="num">${num(pemBangunan)}</td>
+              <td class="num">${num(pemSeni)}</td>
+              <td class="num">${num(pemTot)}</td>
+              <td class="num">${num(perjadinTot)}</td>
+              <td class="num">${num(perjadinTot)}</td>
+              <td class="num">${num(grandTotal)}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="sig-grid">
+          <div class="sig-box"></div>
+          <div class="sig-box">
+            <div class="sig-date">${esc(kotaTtd(s))}, ${esc(dateIndo(ds.printDate))}</div>
+            <div>KEPALA SEKOLAH</div>
+            ${renderSigSpace(s, ['Kepala'], s.ks_nama)}
+            <div class="sig-name">${esc(s.ks_nama || '..............................')}</div>
+            <div>NIP. ${esc(s.ks_nip || '-')}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderRekapModal(ds, opts) {
+    const s = ds.school;
+    const paperClass = opts.paperSize === 'A4' ? '' : 'paper-f4';
+    const orientation = opts.orientation || 'landscape';
+    const tahun = s.tahun || 2026;
+    const tahapLbl = resolveTahapLabel(s, ds.range);
+
+    const modalAll = ds.rawModalFiltered || [];
+    const sumSheet = (name) => sumFilteredRows(modalAll.filter((m) => m.target_sheet === name));
+    const kibBKap = sumSheet('KIB B KAPITALISASI');
+    const kibBNon = sumSheet('KIB B TIDAK KAPITALISASI');
+    const kibEKap = sumSheet('KIB E KAPITALISASI');
+    const kibENon = sumSheet('KIB E TIDAK KAPITALISASI');
+    const totalModal = kibBKap + kibBNon + kibEKap + kibENon;
+
+    return `
+      <div class="print-sheet ${orientation} ${paperClass}">
+        <div class="doc-title" style="margin-top:0;">REKAPITULASI RINCIAN BELANJA MODAL BOS</div>
+        <div class="doc-subtitle" style="margin-bottom:8px;">SEMESTER / TAHAP : ${esc(tahapLbl)} &nbsp;|&nbsp; TAHUN ${esc(tahun)}</div>
+
+        <table class="print-table">
+          <thead>
+            <tr>
+              <th rowspan="3" style="width:36px;">NO</th>
+              <th rowspan="3">NAMA SEKOLAH</th>
+              <th rowspan="3" style="width:110px;">KECAMATAN</th>
+              <th colspan="4">BELANJA MODAL BOS TERDIRI DARI</th>
+              <th rowspan="3" style="width:120px;">JUMLAH</th>
+            </tr>
+            <tr>
+              <th colspan="2">BELANJA MODAL PERALATAN DAN MESIN ( KIB B )</th>
+              <th colspan="2">BELANJA MODAL ASET TETAP LAINNYA ( KIB E )</th>
+            </tr>
+            <tr>
+              <th>Kapitalisasi</th>
+              <th>Non Kapitalisasi</th>
+              <th>Kapitalisasi</th>
+              <th>Non Kapitalisasi</th>
+            </tr>
+            <tr class="sub-hdr">
+              <th>a</th><th>b</th><th>c</th><th>d</th><th>e</th><th>f</th><th>g</th><th>h ( d+e+f+g )</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-center">1</td>
+              <td>${esc(s.nama_lembaga || '-')}</td>
+              <td class="text-center">${esc(s.kecamatan || 'AMBULU')}</td>
+              <td class="num">${num(kibBKap)}</td>
+              <td class="num">${num(kibBNon)}</td>
+              <td class="num">${num(kibEKap)}</td>
+              <td class="num">${num(kibENon)}</td>
+              <td class="num"><strong>${num(totalModal)}</strong></td>
+            </tr>
+            <tr class="tot-row">
+              <td colspan="3" class="text-center">JUMLAH</td>
+              <td class="num">${num(kibBKap)}</td>
+              <td class="num">${num(kibBNon)}</td>
+              <td class="num">${num(kibEKap)}</td>
+              <td class="num">${num(kibENon)}</td>
+              <td class="num">${num(totalModal)}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="sig-grid">
+          <div class="sig-box"></div>
+          <div class="sig-box">
+            <div class="sig-date">${esc(kotaTtd(s))}, ${esc(dateIndo(ds.printDate))}</div>
+            <div>KEPALA SEKOLAH</div>
+            ${renderSigSpace(s, ['Kepala'], s.ks_nama)}
+            <div class="sig-name">${esc(s.ks_nama || '..............................')}</div>
+            <div>NIP. ${esc(s.ks_nip || '-')}</div>
+          </div>
         </div>
       </div>
     `;
@@ -1836,6 +2200,10 @@ window.PrintTemplates = (function () {
     { id: 'rekap_persediaan', label: 'Rincian Persediaan', orientation: 'landscape' },
     { id: 'rekap_jasa', label: 'Rincian Jasa & Sewa', orientation: 'landscape' },
     { id: 'rekap_pemeliharaan', label: 'Rincian Pemeliharaan', orientation: 'landscape' },
+    { id: 'cover_rekon', label: 'Cover / Sampul', orientation: 'portrait' },
+    { id: 'lembar_verifikasi', label: 'Lembar Verifikasi', orientation: 'portrait' },
+    { id: 'rekap_barjas', label: 'Rekap Barjas', orientation: 'landscape' },
+    { id: 'rekap_modal', label: 'Rekap Modal', orientation: 'landscape' },
     { id: 'rekap_kib_b_kap', label: 'KIB B Kapitalisasi', orientation: 'landscape' },
     { id: 'rekap_kib_b_nonkap', label: 'KIB B Tidak Kapitalisasi', orientation: 'landscape' },
     { id: 'rekap_kib_e_kap', label: 'KIB E Kapitalisasi', orientation: 'landscape' },
@@ -1857,6 +2225,10 @@ window.PrintTemplates = (function () {
     if (formatId === 'rekap_persediaan') return { html: renderRekapPersediaan(ds, opts), dataset: ds };
     if (formatId === 'rekap_jasa') return { html: renderRekapJasa(ds, opts), dataset: ds };
     if (formatId === 'rekap_pemeliharaan') return { html: renderRekapPemeliharaan(ds, opts), dataset: ds };
+    if (formatId === 'cover_rekon') return { html: renderCoverRekon(ds, opts), dataset: ds };
+    if (formatId === 'lembar_verifikasi') return { html: renderLembarVerifikasi(ds, opts), dataset: ds };
+    if (formatId === 'rekap_barjas') return { html: renderRekapBarjas(ds, opts), dataset: ds };
+    if (formatId === 'rekap_modal') return { html: renderRekapModal(ds, opts), dataset: ds };
     if (formatId === 'rekap_kib_b_kap') return { html: renderRekapKibB(ds, opts, 'KIB B KAPITALISASI'), dataset: ds };
     if (formatId === 'rekap_kib_b_nonkap') return { html: renderRekapKibB(ds, opts, 'KIB B TIDAK KAPITALISASI'), dataset: ds };
     if (formatId === 'rekap_kib_e_kap') return { html: renderRekapKibE(ds, opts, 'KIB E KAPITALISASI'), dataset: ds };

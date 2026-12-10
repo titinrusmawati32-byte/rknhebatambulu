@@ -428,6 +428,14 @@ async function runTests() {
     const pemRender = PrintB.render('rekap_pemeliharaan', pemBundle, { periodKey: 'THP_2', paperSize: 'F4', orientation: 'landscape' });
     assert.ok(pemRender.html.includes('RINCIAN BEBAN PEMELIHARAAN DARI DANA BOS'), 'Pemeliharaan title mismatch');
     assert.ok(pemRender.html.includes('Diluar Beban Pemeliharaan') && pemRender.html.includes('BPU77/05.08.01./THP II/2026'), 'Pemeliharaan columns/kwitansi mismatch');
+    const covRender = PrintB.render('cover_rekon', sbjBundle, { periodKey: 'THP_1', paperSize: 'F4', orientation: 'portrait' });
+    assert.ok(covRender.html.includes('LAPORAN PERTANGGUNGJAWABAN') && covRender.html.includes('SDN SUMBEREJO 04'));
+    const verRender = PrintB.render('lembar_verifikasi', sbjBundle, { periodKey: 'SEMUA', paperSize: 'F4', orientation: 'portrait' });
+    assert.ok(verRender.html.includes('LEMBAR VERIFIKASI') && verRender.html.includes('Petugas Verifikasi'));
+    const barjasRender = PrintB.render('rekap_barjas', sbjBundle, { periodKey: 'SEMUA', paperSize: 'F4', orientation: 'landscape' });
+    assert.ok(barjasRender.html.includes('REKAPITULASI KLASIFIKASI BELANJA BARANG DAN JASA BOS'));
+    const modRender = PrintB.render('rekap_modal', sbjBundle, { periodKey: 'SEMUA', paperSize: 'F4', orientation: 'landscape' });
+    assert.ok(modRender.html.includes('REKAPITULASI RINCIAN BELANJA MODAL BOS'));
     const thp1Pers = PrintB.render('rekap_persediaan', sbjBundle, { periodKey: 'THP_1', paperSize: 'F4', orientation: 'landscape' });
     assert.ok(thp1Pers.html.includes('1 (Januari-Juni)'), 'THP_1 should show Tahap 1');
     assert.ok(thp1Pers.html.includes('30 Juni 2026'), 'THP_1 stock date should be 30 Juni 2026');
