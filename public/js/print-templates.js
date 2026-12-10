@@ -963,20 +963,41 @@ window.PrintTemplates = (function () {
     `;
   }
 
+  function resolveSignatureImg(school, roleLines, personName) {
+    if (!school) return '';
+    const roleTxt = (Array.isArray(roleLines) ? roleLines.join(' ') : String(roleLines || '')).toLowerCase();
+    const nm = String(personName || '').trim().toUpperCase();
+    if (roleTxt.includes('kepala') || (nm && nm === String(school.ks_nama || '').trim().toUpperCase())) {
+      return school.ttd_ks_dataurl || '';
+    }
+    if (roleTxt.includes('bendahara') || roleTxt.includes('pemeriksa') || (nm && nm === String(school.bendahara_nama || '').trim().toUpperCase())) {
+      return school.ttd_bendahara_dataurl || '';
+    }
+    if (roleTxt.includes('pengurus') || roleTxt.includes('diperiksa') || roleTxt.includes('penyimpan') || (nm && nm === String(school.pengurus_nama || '').trim().toUpperCase())) {
+      return school.ttd_pengurus_dataurl || '';
+    }
+    return '';
+  }
+
+  function renderSigSpace(school, roleLines, personName) {
+    const img = resolveSignatureImg(school, roleLines, personName);
+    return `<div class="sig-space">${img ? `<img src="${esc(img)}" class="sig-img" alt="TTD" />` : ''}</div>`;
+  }
+
   function sigStdTwo(school, leftRoleLines, leftName, leftNip, rightDate, rightRoleLines, rightName, rightNip) {
     return `
       <div class="sig-grid">
         <div class="sig-box">
           <div>&nbsp;</div>
           ${leftRoleLines.map((l) => `<div>${esc(l)}</div>`).join('')}
-          <div class="sig-space"></div>
+          ${renderSigSpace(school, leftRoleLines, leftName)}
           <div class="sig-name">${esc(leftName || '..............................')}</div>
           <div>${leftNip && leftNip !== '-' ? 'NIP. ' + esc(leftNip) : 'NIP. -'}</div>
         </div>
         <div class="sig-box">
           <div class="sig-date">${esc(kotaTtd(school))}, ${esc(dateIndo(rightDate))}</div>
           ${rightRoleLines.map((l) => `<div>${esc(l)}</div>`).join('')}
-          <div class="sig-space"></div>
+          ${renderSigSpace(school, rightRoleLines, rightName)}
           <div class="sig-name">${esc(rightName || '..............................')}</div>
           <div>${rightNip && rightNip !== '-' ? 'NIP. ' + esc(rightNip) : 'NIP. -'}</div>
         </div>
@@ -1499,7 +1520,7 @@ window.PrintTemplates = (function () {
           <div class="sig-box">
             <div class="sig-date">${esc(kotaTtd(s))}, ${dateIndo(d.tanggal)}</div>
             <div>Kepala ${esc(s.nama_lembaga)}</div>
-            <div class="sig-space"></div>
+            ${renderSigSpace(s, ['Kepala'], s.ks_nama)}
             <div class="sig-name">${esc(s.ks_nama || '..............................')}</div>
             <div>NIP. ${esc(s.ks_nip || '-')}</div>
           </div>
@@ -1590,13 +1611,13 @@ window.PrintTemplates = (function () {
         <div class="sig-grid two">
           <div class="sig-box">
             <div>Pemeriksa<br>Bendahara</div>
-            <div class="sig-space"></div>
+            ${renderSigSpace(s, ['Pemeriksa Bendahara'], s.bendahara_nama)}
             <div class="sig-name">${esc(s.bendahara_nama || '..............................')}</div>
             <div>NIP. ${esc(s.bendahara_nip || '-')}</div>
           </div>
           <div class="sig-box">
             <div>Yang Diperiksa<br>Pengurus Barang</div>
-            <div class="sig-space"></div>
+            ${renderSigSpace(s, ['Yang Diperiksa Pengurus Barang'], s.pengurus_nama)}
             <div class="sig-name">${esc(s.pengurus_nama || '..............................')}</div>
             <div>NIP. ${esc(s.pengurus_nip || '-')}</div>
           </div>
@@ -1604,7 +1625,7 @@ window.PrintTemplates = (function () {
 
         <div class="sig-box" style="margin:18px auto 0;text-align:center;">
           <div>Mengetahui<br>Kepala Satuan Pendidikan<br>${esc(s.nama_lembaga || '')}</div>
-          <div class="sig-space"></div>
+          ${renderSigSpace(s, ['Kepala Satuan Pendidikan'], s.ks_nama)}
           <div class="sig-name">${esc(s.ks_nama || '..............................')}</div>
           <div>NIP. ${esc(s.ks_nip || '-')}</div>
         </div>

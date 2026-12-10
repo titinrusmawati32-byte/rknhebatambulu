@@ -192,6 +192,24 @@
     const prevLembaga = document.getElementById('prevLogoLembaga');
     if (prevLembaga) prevLembaga.src = school.logo_lembaga_dataurl || 'assets/logo-tutwuri.jpg';
 
+    const syncTtdPreview = (imgId, emptyId, dataUrl) => {
+      const imgEl = document.getElementById(imgId);
+      const emptyEl = document.getElementById(emptyId);
+      if (!imgEl || !emptyEl) return;
+      if (dataUrl) {
+        imgEl.src = dataUrl;
+        imgEl.classList.remove('hidden');
+        emptyEl.classList.add('hidden');
+      } else {
+        imgEl.removeAttribute('src');
+        imgEl.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+      }
+    };
+    syncTtdPreview('prevTtdKs', 'emptyTtdKs', school.ttd_ks_dataurl);
+    syncTtdPreview('prevTtdBendahara', 'emptyTtdBendahara', school.ttd_bendahara_dataurl);
+    syncTtdPreview('prevTtdPengurus', 'emptyTtdPengurus', school.ttd_pengurus_dataurl);
+
     renderPenerimaMaster();
     renderBulkPenerimaSelect();
     renderPersTable();
@@ -742,6 +760,23 @@
       persistBundle({ ...state.bundle, school: nextSchool });
       toast('Logo Lembaga dikembalikan ke bawaan', 'info');
     });
+
+    const bindTtdControl = (inpId, resetId, fieldKey, label) => {
+      document.getElementById(inpId)?.addEventListener('change', (e) => {
+        handleLogoUpload(fieldKey, e.target.files[0], label);
+        e.target.value = '';
+      });
+      document.getElementById(resetId)?.addEventListener('click', () => {
+        if (!state.bundle) return;
+        const nextSchool = { ...state.bundle.school };
+        delete nextSchool[fieldKey];
+        persistBundle({ ...state.bundle, school: nextSchool });
+        toast(`${label} dihapus`, 'info');
+      });
+    };
+    bindTtdControl('inpTtdKs', 'btnResetTtdKs', 'ttd_ks_dataurl', 'TTD Kepala Sekolah');
+    bindTtdControl('inpTtdBendahara', 'btnResetTtdBendahara', 'ttd_bendahara_dataurl', 'TTD Bendahara BOSP');
+    bindTtdControl('inpTtdPengurus', 'btnResetTtdPengurus', 'ttd_pengurus_dataurl', 'TTD Pengurus Barang');
 
     document.querySelectorAll('[data-close]').forEach((el) => {
       el.addEventListener('click', () => document.getElementById(el.dataset.close)?.classList.add('hidden'));
