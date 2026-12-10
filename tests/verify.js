@@ -411,13 +411,23 @@ async function runTests() {
     assert.strictEqual(StoreA.loadBundle(sbjMeta.key, 'THP1').summary.grandTotal, t1Total);
     const cssUpdated = fs.readFileSync(path.join(ROOT, 'public/css/app.css'), 'utf8');
     assert.ok(cssUpdated.includes('#4C1D3D') && cssUpdated.includes('#FFBB94') && cssUpdated.includes('sidebar-collapsed'), 'Missing Plum-Rose-Peach theme or collapsible sidebar CSS');
-    for (const fid of ['rekap_persediaan', 'rekap_jasa', 'rekap_kib_b_kap', 'rekap_kib_b_nonkap', 'rekap_kib_e_kap', 'rekap_kib_e_nonkap']) {
+    for (const fid of ['rekap_persediaan', 'rekap_jasa', 'rekap_pemeliharaan', 'rekap_kib_b_kap', 'rekap_kib_b_nonkap', 'rekap_kib_e_kap', 'rekap_kib_e_nonkap']) {
       const outR = PrintB.render(fid, sbjBundle, { periodKey: 'SEMUA', paperSize: 'F4', orientation: 'landscape' });
       assert.ok(outR.html.includes('RINCIAN BEBAN'), `Missing title in ${fid}`);
       assert.ok(outR.html.includes('1 &amp; 2 (Januari-Desember)'), `Missing dynamic SEMUA tahap in ${fid}`);
       assert.ok(outR.html.includes('Bendahara BOS,'), `Missing signature in ${fid}`);
       assert.ok(!outR.html.includes('undefined') && !outR.html.includes('NaN'), `NaN/undefined in ${fid}`);
     }
+    const pemBundle = {
+      ...sbjBundle,
+      pemeliharaan: [{
+        id: 1, tgl: '2026-08-15', kode_kegiatan: '05.08.01', kode_rekening: '5.1.02.03.02.0117',
+        no_bukti: 'BPU77', uraian: 'Pemeliharaan Komputer Lab', vol: 2, satuan: 'unit', harga_satuan: 350000, jumlah_nota: 700000
+      }]
+    };
+    const pemRender = PrintB.render('rekap_pemeliharaan', pemBundle, { periodKey: 'THP_2', paperSize: 'F4', orientation: 'landscape' });
+    assert.ok(pemRender.html.includes('RINCIAN BEBAN PEMELIHARAAN DARI DANA BOS'), 'Pemeliharaan title mismatch');
+    assert.ok(pemRender.html.includes('Diluar Beban Pemeliharaan') && pemRender.html.includes('BPU77/05.08.01./THP II/2026'), 'Pemeliharaan columns/kwitansi mismatch');
     const thp1Pers = PrintB.render('rekap_persediaan', sbjBundle, { periodKey: 'THP_1', paperSize: 'F4', orientation: 'landscape' });
     assert.ok(thp1Pers.html.includes('1 (Januari-Juni)'), 'THP_1 should show Tahap 1');
     assert.ok(thp1Pers.html.includes('30 Juni 2026'), 'THP_1 stock date should be 30 Juni 2026');

@@ -382,6 +382,11 @@ window.PrintTemplates = (function () {
         const d = parseIso(r.tgl) ? r.tgl : '';
         return !d || (d >= start && d <= end);
       }),
+      rawPemeliharaanFiltered: (Array.isArray(bundle.pemeliharaan) ? bundle.pemeliharaan : []).filter((r) => {
+        if (!periodKey || periodKey === 'SEMUA') return true;
+        const d = parseIso(r.tgl) ? r.tgl : '';
+        return !d || (d >= start && d <= end);
+      }),
       rawModalFiltered: (Array.isArray(bundle.modal) ? bundle.modal : []).filter((r) => {
         if (!periodKey || periodKey === 'SEMUA') return true;
         const d = parseIso(r.tgl) ? r.tgl : '';
@@ -646,6 +651,97 @@ window.PrintTemplates = (function () {
               <td></td>
               <td></td>
               <td class="num">${num(sumHarga)}</td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+        ${renderRincianFooter(s, ds.printDate)}
+      </div>
+    `;
+  }
+
+  function renderRekapPemeliharaan(ds, opts) {
+    const s = ds.school;
+    const paperClass = opts.paperSize === 'A4' ? '' : 'paper-f4';
+    const orientation = opts.orientation || 'landscape';
+    const rows = ds.rawPemeliharaanFiltered || [];
+    let sumVol = 0, sumHarga = 0, sumNota = 0;
+
+    const bodyHtml = rows.length === 0
+      ? '<tr><td colspan="14" class="text-center" style="padding:12px;">NIHIL — Tidak ada belanja pemeliharaan pada periode ini.</td></tr>'
+      : rows.map((r, idx) => {
+          const krb = getKrbInfo(r.kode_rekening, r.kelompok_rek || 'Belanja Pemeliharaan');
+          const vol = Number(r.vol) || 0;
+          const hrg = Number(r.harga_satuan) || 0;
+          const total = Math.round(vol * hrg);
+          const jmlNota = r.jumlah_nota != null && r.jumlah_nota !== '' ? Number(r.jumlah_nota) : null;
+          sumVol += vol;
+          sumHarga += total;
+          if (jmlNota != null) sumNota += jmlNota;
+          return `
+            <tr>
+              <td class="text-center">${idx + 1}</td>
+              <td>${esc(r.kode_rekening || '')}</td>
+              <td>${esc(krb.kelompok)}</td>
+              <td>${esc(krb.sub)}</td>
+              <td class="text-center">${esc(dateSlash(r.tgl || ''))}</td>
+              <td>${esc(formatNoKwitansi(r, r.tgl || '', s))}</td>
+              <td>${esc(r.uraian || '')}</td>
+              <td class="num">${num(vol)}</td>
+              <td class="text-center">${esc(r.satuan || 'kegiatan')}</td>
+              <td class="num">${num(hrg)}</td>
+              <td class="num">${num(total)}</td>
+              <td class="num">${jmlNota != null ? num(jmlNota) : ''}</td>
+              <td class="num">0</td>
+              <td>${esc(r.keterangan || '')}</td>
+            </tr>
+          `;
+        }).join('');
+
+    return `
+      <div class="print-sheet ${orientation} ${paperClass}">
+        ${renderRincianHeader(s, ['RINCIAN BEBAN PEMELIHARAAN DARI DANA BOS'], ds.range)}
+        <table class="print-table rincian-compact">
+          <thead>
+            <tr style="background:#ffff00;color:#000">
+              <th rowspan="3" style="background:#ffff00">No. Urut</th>
+              <th rowspan="3" style="background:#ffff00">Kode Rekening Belanja</th>
+              <th rowspan="3" style="background:#ffff00">Kelompok Rekening Belanja</th>
+              <th rowspan="3" style="background:#ffff00">Sub Kelompok Rekening Belanja</th>
+              <th rowspan="3" style="background:#ffff00">Tanggal Bukti Kwitansi</th>
+              <th rowspan="3" style="background:#ffff00">No. Bukti Kwitansi</th>
+              <th rowspan="3" style="background:#ffff00">Nama Pemeliharaan</th>
+              <th rowspan="3" style="background:#ffff00">Jumlah Barang</th>
+              <th rowspan="3" style="background:#ffff00">Satuan Barang</th>
+              <th rowspan="2" style="background:#ffff00">Harga Satuan</th>
+              <th rowspan="2" style="background:#ffff00">Harga</th>
+              <th colspan="2" style="background:#ffff00">Jumlah Harga</th>
+              <th rowspan="3" style="background:#ffff00">Keterangan</th>
+            </tr>
+            <tr style="background:#ffff00;color:#000">
+              <th style="background:#ffff00">Sesuai Nota/Kuitansi</th>
+              <th style="background:#ffff00">Diluar Beban Pemeliharaan</th>
+            </tr>
+            <tr style="background:#ffff00;color:#000">
+              <th style="background:#ffff00">(Rp)</th>
+              <th style="background:#ffff00">(Rp)</th>
+              <th style="background:#ffff00">(Rp)</th>
+              <th style="background:#ffff00">(Rp)</th>
+            </tr>
+            <tr class="sub-hdr" style="color:#000">
+              <th style="background:#ffcc00">a</th><th style="background:#ffcc00">b</th><th style="background:#ffc000">c</th><th style="background:#ffc000">d</th><th style="background:#ffcc00">e</th><th style="background:#ffcc00">f</th><th style="background:#ffcc00">g</th><th style="background:#ffcc00">h</th><th style="background:#ffcc00">i</th><th style="background:#ffcc00">j</th><th style="background:#ffcc00">k = (h x j)</th><th style="background:#ffcc00">l</th><th style="background:#ffcc00">m</th><th style="background:#ffcc00">n</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${bodyHtml}
+            <tr class="tot-row">
+              <td colspan="7" class="text-center">TOTAL</td>
+              <td class="num">${num(sumVol)}</td>
+              <td></td>
+              <td></td>
+              <td class="num">${num(sumHarga)}</td>
+              <td class="num">${num(sumNota)}</td>
+              <td class="num">0</td>
               <td></td>
             </tr>
           </tbody>
@@ -1718,6 +1814,7 @@ window.PrintTemplates = (function () {
     { id: 'kartu_barang', label: 'Kartu Barang (Format 9)', orientation: 'portrait' },
     { id: 'rekap_persediaan', label: 'Rincian Persediaan', orientation: 'landscape' },
     { id: 'rekap_jasa', label: 'Rincian Jasa & Sewa', orientation: 'landscape' },
+    { id: 'rekap_pemeliharaan', label: 'Rincian Pemeliharaan', orientation: 'landscape' },
     { id: 'rekap_kib_b_kap', label: 'KIB B Kapitalisasi', orientation: 'landscape' },
     { id: 'rekap_kib_b_nonkap', label: 'KIB B Tidak Kapitalisasi', orientation: 'landscape' },
     { id: 'rekap_kib_e_kap', label: 'KIB E Kapitalisasi', orientation: 'landscape' },
@@ -1738,6 +1835,7 @@ window.PrintTemplates = (function () {
     if (formatId === 'kartu_barang') return { html: renderKartuBarang(ds, opts), dataset: ds };
     if (formatId === 'rekap_persediaan') return { html: renderRekapPersediaan(ds, opts), dataset: ds };
     if (formatId === 'rekap_jasa') return { html: renderRekapJasa(ds, opts), dataset: ds };
+    if (formatId === 'rekap_pemeliharaan') return { html: renderRekapPemeliharaan(ds, opts), dataset: ds };
     if (formatId === 'rekap_kib_b_kap') return { html: renderRekapKibB(ds, opts, 'KIB B KAPITALISASI'), dataset: ds };
     if (formatId === 'rekap_kib_b_nonkap') return { html: renderRekapKibB(ds, opts, 'KIB B TIDAK KAPITALISASI'), dataset: ds };
     if (formatId === 'rekap_kib_e_kap') return { html: renderRekapKibE(ds, opts, 'KIB E KAPITALISASI'), dataset: ds };
