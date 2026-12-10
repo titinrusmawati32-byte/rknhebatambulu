@@ -288,12 +288,34 @@ window.AmbuluStore = (function () {
     return out;
   }
 
-  function loadBundle(key) {
+  function getBundleStorageKey(key, stage) {
+    return stage === 'THP2' ? `${PREFIX}_bundle_${key}_THP2` : `${PREFIX}_bundle_${key}`;
+  }
+
+  function getActiveStage(key) {
+    const val = storageGet(`${PREFIX}_active_stage_${key}`);
+    return val === 'THP2' ? 'THP2' : 'THP1';
+  }
+
+  function setActiveStage(key, stage) {
+    const clean = stage === 'THP2' ? 'THP2' : 'THP1';
+    storageSet(`${PREFIX}_active_stage_${key}`, clean);
+    return clean;
+  }
+
+  function hasStage(key, stage) {
+    if (stage === 'THP2') return Boolean(storageGet(getBundleStorageKey(key, 'THP2')));
+    const refs = getRefs();
+    return Boolean(storageGet(getBundleStorageKey(key, 'THP1')) || (refs.seeds && refs.seeds[key]));
+  }
+
+  function loadBundle(key, stage) {
     const refs = getRefs();
     const meta = refs.schools.find((s) => s.key === key);
     if (!meta) throw new Error('Lembaga tidak terdaftar di Kecamatan Ambulu.');
 
-    const storageKey = `${PREFIX}_bundle_${key}`;
+    const targetStage = stage || getActiveStage(key);
+    const storageKey = getBundleStorageKey(key, targetStage);
     const raw = storageGet(storageKey);
     let bundle = null;
     if (raw) {
@@ -301,27 +323,65 @@ window.AmbuluStore = (function () {
     }
 
     if (!bundle) {
+      if (targetStage === 'THP2') {
+        return createStage(key, 'THP2');
+      }
       const seed = refs.seeds && refs.seeds[key];
       if (seed) {
         bundle = JSON.parse(JSON.stringify(seed));
         bundle.updatedAt = bundle.school?.updated_at || new Date().toISOString();
       } else {
         bundle = buildEmptyBundle(meta);
+        bundle.school.tahap = '1 (Januari-Juni)';
       }
       bundle.penerima_list = buildDefaultPenerimaList(bundle);
-      saveBundle(key, bundle, true);
+      saveBundle(key, bundle, true, 'THP1');
     }
 
     if (!Array.isArray(bundle.penerima_list) || bundle.penerima_list.length === 0) {
       bundle.penerima_list = buildDefaultPenerimaList(bundle);
     }
     bundle.school.key = key;
+    bundle.stage = targetStage;
     bundle.summary = computeSummary(bundle);
     return bundle;
   }
 
-  function saveBundle(key, bundle, silentTimestamp = false) {
+  function createStage(key, stage) {
+    const refs = getRefs();
+    const meta = refs.schools.find((s) => s.key === key);
+    if (!meta) throw new Error('Lembaga tidak terdaftar di Kecamatan Ambulu.');
+    const targetStage = stage === 'THP2' ? 'THP2' : 'THP1';
+    const existingRaw = storageGet(getBundleStorageKey(key, targetStage));
+    if (existingRaw) {
+      setActiveStage(key, targetStage);
+      return loadBundle(key, targetStage);
+    }
+
+    if (targetStage === 'THP2') {
+      const thp1 = loadBundle(key, 'THP1');
+      const yr = Number((thp1.school && thp1.school.tahun) || 2026);
+      const next = buildEmptyBundle(meta);
+      next.school = {
+        ...(thp1.school || next.school),
+        key,
+        tahap: '2 (Juli-Desember)',
+        tgl_cetak: `${yr}-12-31`
+      };
+      next.penerima_list = Array.isArray(thp1.penerima_list) ? JSON.parse(JSON.stringify(thp1.penerima_list)) : [];
+      next.stage = 'THP2';
+      setActiveStage(key, 'THP2');
+      return saveBundle(key, next, false, 'THP2');
+    }
+
+    setActiveStage(key, 'THP1');
+    return loadBundle(key, 'THP1');
+  }
+
+  function saveBundle(key, bundle, silentTimestamp = false, stage) {
+    const targetStage = stage || bundle.stage || getActiveStage(key);
     const next = {
+      stage: targetStage,
       school: { ...(bundle.school || {}), key },
       rkas: Array.isArray(bundle.rkas) ? bundle.rkas : [],
       bku: Array.isArray(bundle.bku) ? bundle.bku : [],
@@ -338,7 +398,7 @@ window.AmbuluStore = (function () {
     };
     const json = JSON.stringify(next);
     try {
-      storageSet(`${PREFIX}_bundle_${key}`, json);
+      storageSet(getBundleStorageKey(key, targetStage), json);
     } catch (e) {
       throw new Error('Penyimpanan localStorage penuh. Unduh cadangan data terlebih dahulu atau bersihkan data browser lain.');
     }
@@ -347,31 +407,40 @@ window.AmbuluStore = (function () {
   }
 
   function buildBackupPayload(key) {
-    const bundle = loadBundle(key);
+    const activeStage = getActiveStage(key);
+    const thp1 = loadBundle(key, 'THP1');
+    const thp2 = hasStage(key, 'THP2') ? loadBundle(key, 'THP2') : null;
+    const bundle = activeStage === 'THP2' && thp2 ? thp2 : thp1;
     const refs = getRefs();
     const meta = refs.schools.find((s) => s.key === key);
+    const stripSummary = (b) => ({
+      school: b.school,
+      rkas: b.rkas || [],
+      bku: b.bku || [],
+      bhp: b.bhp || [],
+      bhm: b.bhm || [],
+      penerima_list: b.penerima_list || [],
+      persediaan: b.persediaan || [],
+      jasa: b.jasa || [],
+      pemeliharaan: b.pemeliharaan || [],
+      pakai_habis_non_persediaan: b.pakai_habis_non_persediaan || [],
+      perjalanan_dinas: b.perjalanan_dinas || [],
+      modal: b.modal || [],
+      updatedAt: b.updatedAt
+    });
     return {
       app: 'REKON_BOSP_AMBULU_V1',
       schoolKey: key,
+      activeStage,
       namaLembaga: meta ? meta.nama_lembaga : bundle.school.nama_lembaga,
       npsn: bundle.school.npsn || '',
       customCodeHash: getCustomHash(key) || null,
       exportedAt: new Date().toISOString(),
       checksum: sha256Hex(`${key}::${bundle.persediaan.length}::${bundle.modal.length}::${bundle.summary.grandTotal}`),
-      bundle: {
-        school: bundle.school,
-        rkas: bundle.rkas,
-        bku: bundle.bku,
-        bhp: bundle.bhp || [],
-        bhm: bundle.bhm || [],
-        penerima_list: bundle.penerima_list || [],
-        persediaan: bundle.persediaan,
-        jasa: bundle.jasa,
-        pemeliharaan: bundle.pemeliharaan || [],
-        pakai_habis_non_persediaan: bundle.pakai_habis_non_persediaan || [],
-        perjalanan_dinas: bundle.perjalanan_dinas || [],
-        modal: bundle.modal,
-        updatedAt: bundle.updatedAt
+      bundle: stripSummary(bundle),
+      stages: {
+        THP1: stripSummary(thp1),
+        ...(thp2 ? { THP2: stripSummary(thp2) } : {})
       }
     };
   }
@@ -390,15 +459,26 @@ window.AmbuluStore = (function () {
     if (parsed.customCodeHash) {
       storageSet(`${PREFIX}_codehash_${activeKey}`, parsed.customCodeHash);
     }
-    return saveBundle(activeKey, parsed.bundle);
+    if (parsed.stages && (parsed.stages.THP1 || parsed.stages.THP2)) {
+      if (parsed.stages.THP1) saveBundle(activeKey, parsed.stages.THP1, false, 'THP1');
+      if (parsed.stages.THP2) saveBundle(activeKey, parsed.stages.THP2, false, 'THP2');
+      const target = parsed.activeStage === 'THP2' && parsed.stages.THP2 ? 'THP2' : 'THP1';
+      setActiveStage(activeKey, target);
+      return loadBundle(activeKey, target);
+    }
+    return saveBundle(activeKey, parsed.bundle, false, getActiveStage(activeKey));
   }
 
   function getStorageStats(key) {
-    const raw = storageGet(`${PREFIX}_bundle_${key}`) || '';
+    const raw1 = storageGet(getBundleStorageKey(key, 'THP1')) || '';
+    const raw2 = storageGet(getBundleStorageKey(key, 'THP2')) || '';
+    const totalBytes = raw1.length + raw2.length;
     return {
-      hasSavedData: Boolean(raw),
-      bytes: raw.length,
-      kb: Math.round((raw.length / 1024) * 10) / 10
+      hasSavedData: Boolean(raw1 || raw2),
+      hasThp2: Boolean(raw2),
+      activeStage: getActiveStage(key),
+      bytes: totalBytes,
+      kb: Math.round((totalBytes / 1024) * 10) / 10
     };
   }
 
@@ -409,6 +489,10 @@ window.AmbuluStore = (function () {
     getSession,
     logout,
     changeAccessCode,
+    getActiveStage,
+    setActiveStage,
+    hasStage,
+    createStage,
     loadBundle,
     saveBundle,
     computeSummary,

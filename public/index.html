@@ -137,12 +137,18 @@
           <div id="activeSchoolMeta" class="page-subtitle">—</div>
         </div>
         <div class="topbar-actions">
+          <div id="stageSwitcherBar" class="stage-switcher-bar">
+            <button type="button" id="btnStageThp1" class="btn-stage active">Tahap 1 (Jan–Jun)</button>
+            <button type="button" id="btnStageThp2" class="btn-stage">+ Create Tahap 2 (Jul–Des)</button>
+          </div>
           <div id="rekonStatusBadge" class="status-pill neutral">Siap</div>
           <button id="btnRunReconcileTop" class="btn btn-secondary">Rekon Otomatis</button>
           <button id="btnExportExcelCom" class="btn btn-primary" title="Isi otomatis TEMPLATE_REKON_BOSP.xlsx resmi via Excel Desktop (COM) & unduh">Export Template Resmi LPJ (.xlsx)</button>
           <button id="btnExportExcelBrowser" class="btn btn-secondary" title="Export ringkasan Excel langsung di browser">Export Ringkas Browser (.xlsx)</button>
         </div>
       </header>
+
+      <div id="stageStatusBanner" class="stage-banner no-print"></div>
 
       <!-- KPI Strip -->
       <section class="kpi-grid">

@@ -389,9 +389,26 @@ async function runTests() {
     assert.strictEqual(offRes.status, 400);
 
     const htmlUpdated = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
-    for (const idAttr of ['data-tab="update"', 'id="tab-update"', 'id="badgeUpdate"', 'id="btnUpdateCheckNow"', 'id="btnUpdateApplyOnline"', 'id="inpOfflineUpdateZip"', 'id="inpLogoDinas"', 'id="inpLogoLembaga"', 'id="btnPrintPers"', 'id="btnPrintJasa"', 'data-print-format="rekap_kib_b_kap"', 'data-print-format="rekap_kib_e_nonkap"', 'id="btnToggleSidebar"', 'id="sidebarMenuSearch"', 'id="sideSchoolAvatar"']) {
+    for (const idAttr of ['data-tab="update"', 'id="tab-update"', 'id="badgeUpdate"', 'id="btnUpdateCheckNow"', 'id="btnUpdateApplyOnline"', 'id="inpOfflineUpdateZip"', 'id="inpLogoDinas"', 'id="inpLogoLembaga"', 'id="btnPrintPers"', 'id="btnPrintJasa"', 'data-print-format="rekap_kib_b_kap"', 'data-print-format="rekap_kib_e_nonkap"', 'id="btnToggleSidebar"', 'id="sidebarMenuSearch"', 'id="sideSchoolAvatar"', 'id="btnStageThp1"', 'id="btnStageThp2"', 'id="stageStatusBanner"']) {
       assert.ok(htmlUpdated.includes(idAttr), `Missing Update UI element ${idAttr}`);
     }
+    // Verify multi-stage (Tahap 1 & Create Tahap 2) isolation & backup/restore
+    const t1Before = StoreA.loadBundle(sbjMeta.key, 'THP1');
+    const t1Total = t1Before.summary.grandTotal;
+    assert.strictEqual(StoreA.hasStage(sbjMeta.key, 'THP2'), false);
+    const t2Created = StoreA.createStage(sbjMeta.key, 'THP2');
+    assert.strictEqual(t2Created.stage, 'THP2');
+    assert.strictEqual(t2Created.school.nama_lembaga, t1Before.school.nama_lembaga);
+    assert.strictEqual(t2Created.summary.grandTotal, 0);
+    t2Created.jasa = [{ id: 1, kode_rekening: '5.1.02.02.01.0061', tgl: '2026-08-10', no_bukti: 'BPU200', uraian: 'Internet Tahap 2', vol: 1, satuan: 'bulan', harga_satuan: 350000 }];
+    StoreA.saveBundle(sbjMeta.key, t2Created, false, 'THP2');
+    const t1After = StoreA.loadBundle(sbjMeta.key, 'THP1');
+    assert.strictEqual(t1After.summary.grandTotal, t1Total, 'Tahap 1 data must remain untouched when Tahap 2 is edited');
+    const multiBackup = JSON.stringify(StoreA.buildBackupPayload(sbjMeta.key));
+    assert.ok(JSON.parse(multiBackup).stages.THP1 && JSON.parse(multiBackup).stages.THP2, 'Backup should contain both THP1 and THP2');
+    StoreA.restoreBackupText(sbjMeta.key, multiBackup);
+    assert.strictEqual(StoreA.loadBundle(sbjMeta.key, 'THP2').summary.grandTotal, 350000);
+    assert.strictEqual(StoreA.loadBundle(sbjMeta.key, 'THP1').summary.grandTotal, t1Total);
     const cssUpdated = fs.readFileSync(path.join(ROOT, 'public/css/app.css'), 'utf8');
     assert.ok(cssUpdated.includes('#4C1D3D') && cssUpdated.includes('#FFBB94') && cssUpdated.includes('sidebar-collapsed'), 'Missing Plum-Rose-Peach theme or collapsible sidebar CSS');
     for (const fid of ['rekap_persediaan', 'rekap_jasa', 'rekap_kib_b_kap', 'rekap_kib_b_nonkap', 'rekap_kib_e_kap', 'rekap_kib_e_nonkap']) {

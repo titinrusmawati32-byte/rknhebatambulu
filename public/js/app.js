@@ -87,6 +87,26 @@
     document.getElementById('activeSchoolMeta').textContent =
       `Kec. AMBULU · NPSN ${school.npsn || '-'} · Kode Lokasi ${school.kode_lokasi || '-'} · ${school.tahap || '-'}`;
 
+    const activeStage = b.stage || Store.getActiveStage(state.sessionKey);
+    const hasThp2 = Store.hasStage(state.sessionKey, 'THP2');
+    const btnT1 = document.getElementById('btnStageThp1');
+    const btnT2 = document.getElementById('btnStageThp2');
+    const stBanner = document.getElementById('stageStatusBanner');
+    if (btnT1 && btnT2) {
+      btnT1.className = `btn-stage ${activeStage === 'THP1' ? 'active' : ''}`;
+      btnT1.textContent = activeStage === 'THP1' ? '✓ Tahap 1 (Jan–Jun) · Aktif' : '✓ Tahap 1 (Jan–Jun) · Tersimpan';
+      btnT2.className = `btn-stage ${activeStage === 'THP2' ? 'active' : (hasThp2 ? '' : 'create-mode')}`;
+      btnT2.textContent = hasThp2
+        ? (activeStage === 'THP2' ? '✓ Tahap 2 (Jul–Des) · Aktif' : '✓ Tahap 2 (Jul–Des) · Tersimpan')
+        : '+ Create Tahap 2 (Jul–Des)';
+    }
+    if (stBanner) {
+      stBanner.className = `stage-banner no-print ${activeStage === 'THP2' ? 'is-thp2' : ''}`;
+      stBanner.innerHTML = activeStage === 'THP2'
+        ? `<div><strong>Ruang Kerja Aktif: Tahap 2 (Juli – Desember)</strong> — Data <strong>Tahap 1</strong> tetap tersimpan aman di aplikasi.</div><span>Siap lanjut input / rekon Tahap 2</span>`
+        : `<div><strong>Ruang Kerja Aktif: Tahap 1 (Januari – Juni)</strong> — Data tersimpan terpisah${hasThp2 ? ' dari Tahap 2' : ' (klik + Create Tahap 2 jika ingin melanjutkan ke Tahap 2)'}.</div><span>Aman · Tidak tertimpa</span>`;
+    }
+
     const updatedStr = b.updatedAt ? new Date(b.updatedAt).toLocaleString('id-ID') : 'Baru dimuat';
     const lblSaved = document.getElementById('lblLastSaved');
     if (lblSaved) lblSaved.textContent = updatedStr;
@@ -1059,6 +1079,44 @@
       handleRestoreFile(e.target.files[0]);
       e.target.value = '';
     });
+
+    const switchSchoolStage = (targetStage) => {
+      if (!state.sessionKey) return;
+      const current = Store.getActiveStage(state.sessionKey);
+      if (current === targetStage) return;
+      if (targetStage === 'THP2' && !Store.hasStage(state.sessionKey, 'THP2')) {
+        const ok = window.confirm(
+          'Buat ruang kerja baru untuk Tahap 2 (Juli–Desember)?\n\n' +
+          'Data Tahap 1 tetap tersimpan aman dan tidak tertimpa. Identitas sekolah, logo, dan daftar penerima akan otomatis disalin ke Tahap 2.'
+        );
+        if (!ok) return;
+      }
+      state.rkasRows = [];
+      state.bkuParsed = null;
+      state.bhpItems = [];
+      state.bhmItems = [];
+      state.bundle = Store.createStage(state.sessionKey, targetStage);
+      ['statusRkas', 'statusBku', 'statusBhp', 'statusBhm'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = 'Belum dipilih (atau pakai data tersimpan)';
+      });
+      renderBundle();
+      if (window.PrintMenu) {
+        const cSel = document.getElementById('cetakPeriodSelect');
+        if (cSel) {
+          cSel.value = targetStage === 'THP2' ? 'THP_2' : 'THP_1';
+          cSel.dispatchEvent(new Event('change'));
+        }
+      }
+      toast(
+        targetStage === 'THP2'
+          ? 'Berhasil membuka ruang kerja Tahap 2 (Tahap 1 tetap tersimpan aman).'
+          : 'Berhasil beralih ke ruang kerja Tahap 1.',
+        'success'
+      );
+    };
+    document.getElementById('btnStageThp1')?.addEventListener('click', () => switchSchoolStage('THP1'));
+    document.getElementById('btnStageThp2')?.addEventListener('click', () => switchSchoolStage('THP2'));
 
     // Collapsible Sidebar & Quick Menu Search
     const appShellEl = document.getElementById('appShell');

@@ -219,6 +219,37 @@ body {
 .status-pill.warn { background: rgba(251, 149, 144, 0.22); color: #FFBB94; border: 1px solid rgba(251, 149, 144, 0.45); }
 .status-pill.neutral { background: rgba(255, 187, 148, 0.14); color: var(--peach); border: 1px solid var(--border); }
 
+/* Stage 1 / Stage 2 Switcher */
+.stage-switcher-bar {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px; border-radius: 12px;
+  background: rgba(36, 10, 28, 0.65); border: 1px solid var(--border);
+}
+.btn-stage {
+  border: 1px solid transparent; border-radius: 9px; padding: 6px 12px;
+  font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
+  background: transparent; color: var(--cream); transition: 0.15s;
+}
+.btn-stage:hover { background: rgba(255, 255, 255, 0.1); }
+.btn-stage.active {
+  background: var(--cream); color: var(--plum);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+}
+.btn-stage.create-mode {
+  background: rgba(220, 88, 109, 0.28);
+  border-color: rgba(255, 187, 148, 0.42);
+  color: var(--peach);
+}
+.btn-stage.create-mode:hover { background: rgba(220, 88, 109, 0.48); color: #fff; }
+.stage-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px; border-radius: 12px; font-size: 12.5px;
+  background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.35); color: #d1fae5;
+}
+.stage-banner.is-thp2 {
+  background: rgba(255, 187, 148, 0.14); border-color: rgba(255, 187, 148, 0.38); color: var(--cream);
+}
+
 /* KPI Grid */
 .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(180px, 1fr)); gap: 14px; }
 .kpi-card {
