@@ -436,6 +436,12 @@ async function runTests() {
     assert.ok(barjasRender.html.includes('REKAPITULASI KLASIFIKASI BELANJA BARANG DAN JASA BOS') && barjasRender.html.includes('#bdd7ee') && barjasRender.html.includes('#fff2cc'));
     const modRender = PrintB.render('rekap_modal', sbjBundle, { periodKey: 'SEMUA', paperSize: 'F4', orientation: 'landscape' });
     assert.ok(modRender.html.includes('REKAPITULASI RINCIAN BELANJA MODAL BOS') && modRender.html.includes('#bdd7ee') && modRender.html.includes('#d9d9d9'));
+    const pemakaiBundle = {
+      ...sbjWithPenerima,
+      penerima_list: [{ nama: sbjWithPenerima.persediaan[0].penerima, nip: '19900101', jabatan: 'Guru', ttd_dataurl: 'data:image/png;base64,TTDPEMAKAI=' }]
+    };
+    const f3Pemakai = PrintB.render('format3', pemakaiBundle, { periodKey: 'SEMUA', paperSize: 'F4', orientation: 'portrait' });
+    assert.ok(f3Pemakai.html.includes('data:image/png;base64,TTDPEMAKAI='), 'Format 3 should render Pemakai Barang TTD');
     const thp1Pers = PrintB.render('rekap_persediaan', sbjBundle, { periodKey: 'THP_1', paperSize: 'F4', orientation: 'landscape' });
     assert.ok(thp1Pers.html.includes('1 (Januari-Juni)'), 'THP_1 should show Tahap 1');
     assert.ok(thp1Pers.html.includes('30 Juni 2026'), 'THP_1 stock date should be 30 Juni 2026');

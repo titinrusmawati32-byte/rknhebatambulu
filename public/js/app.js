@@ -234,7 +234,7 @@
     if (!tbody || !state.bundle) return;
     const list = getPenerimaList();
     if (!list.length) {
-      tbody.innerHTML = '<tr><td colspan="5" class="muted" style="text-align:center;padding:14px;">Belum ada nama penerima. Klik <strong>+ Tambah Penerima</strong> untuk menambahkan guru/operator.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center;padding:14px;">Belum ada nama penerima. Klik <strong>+ Tambah Penerima</strong> untuk menambahkan guru/operator.</td></tr>';
       return;
     }
     tbody.innerHTML = list.map((it, idx) => `
@@ -243,9 +243,62 @@
         <td><input class="cell-input" data-pfield="nama" value="${esc(it.nama || '')}" placeholder="Nama penerima..." style="width:100%;" /></td>
         <td><input class="cell-input" data-pfield="nip" value="${esc(it.nip || '-')}" placeholder="NIP / -" style="width:100%;" /></td>
         <td><input class="cell-input" data-pfield="jabatan" value="${esc(it.jabatan || '')}" placeholder="Mis. Guru Kelas / Operator" style="width:100%;" /></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${it.ttd_dataurl ? `<img src="${esc(it.ttd_dataurl)}" alt="TTD" style="height:26px;max-width:60px;object-fit:contain;background:#fff;border-radius:4px;padding:2px;" />` : '<span class="muted" style="font-size:11px;">Belum</span>'}
+            <label class="btn btn-primary" style="cursor:pointer;padding:4px 8px;font-size:11px;">
+              Upload
+              <input type="file" accept="image/*" data-ttd-penerima="${idx}" hidden />
+            </label>
+            ${it.ttd_dataurl ? `<button type="button" class="btn btn-secondary" data-clear-ttd-penerima="${idx}" style="padding:4px 7px;font-size:11px;" title="Hapus TTD">×</button>` : ''}
+          </div>
+        </td>
         <td><button type="button" class="btn btn-secondary" data-del-penerima="${idx}" style="padding:5px 10px;font-size:12px;">Hapus</button></td>
       </tr>
     `).join('');
+
+    tbody.querySelectorAll('[data-ttd-penerima]').forEach((inp) => {
+      inp.addEventListener('change', (e) => {
+        const idx = Number(inp.dataset.ttdPenerima);
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file || !state.bundle) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, 480 / Math.max(img.width || 1, img.height || 1));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/png');
+            const nextList = getPenerimaList().map((p, i) => (i === idx ? { ...p, ttd_dataurl: dataUrl } : p));
+            persistBundle({ ...state.bundle, penerima_list: nextList });
+            toast('TTD Pemakai Barang berhasil disimpan', 'success');
+          };
+          img.onerror = () => toast('File gambar TTD tidak valid.', 'error');
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    tbody.querySelectorAll('[data-clear-ttd-penerima]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.clearTtdPenerima);
+        const nextList = getPenerimaList().map((p, i) => {
+          if (i !== idx) return p;
+          const copy = { ...p };
+          delete copy.ttd_dataurl;
+          return copy;
+        });
+        persistBundle({ ...state.bundle, penerima_list: nextList });
+        toast('TTD Pemakai Barang dihapus', 'info');
+      });
+    });
 
     tbody.querySelectorAll('[data-del-penerima]').forEach((btn) => {
       btn.addEventListener('click', () => {

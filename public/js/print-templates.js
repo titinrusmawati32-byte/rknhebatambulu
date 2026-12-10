@@ -362,8 +362,9 @@ window.PrintTemplates = (function () {
       if (remItems.length) remainingGroups.push({ ...g, items: remItems });
     }
 
+    const penerimaList = Array.isArray(bundle.penerima_list) ? bundle.penerima_list : [];
     return {
-      school,
+      school: { ...school, _penerimaList: penerimaList },
       range,
       printDate: school.tgl_cetak || range.end,
       items,
@@ -985,6 +986,10 @@ window.PrintTemplates = (function () {
     }
     if (roleTxt.includes('pengurus') || roleTxt.includes('diperiksa') || roleTxt.includes('penyimpan') || (nm && nm === String(school.pengurus_nama || '').trim().toUpperCase())) {
       return school.ttd_pengurus_dataurl || '';
+    }
+    if (nm && Array.isArray(school._penerimaList)) {
+      const hit = school._penerimaList.find((p) => p && String(p.nama || '').trim().toUpperCase() === nm && p.ttd_dataurl);
+      if (hit) return hit.ttd_dataurl;
     }
     return '';
   }
