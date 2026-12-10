@@ -1026,37 +1026,23 @@ window.PrintTemplates = (function () {
     const tahun = s.tahun || 2026;
     const tahapLbl = resolveTahapLabel(s, ds.range);
     const leftLogo = s.logo_dinas_dataurl || 'assets/logo-jember.jpg';
-    const rightLogo = s.logo_lembaga_dataurl || 'assets/logo-tutwuri.jpg';
 
     return `
-      <div class="print-sheet ${orientation} ${paperClass}" style="display:flex;flex-direction:column;justify-content:space-between;text-align:center;border:3px double #000;padding:18mm 14mm;">
-        <div>
-          <div style="display:flex;justify-content:center;align-items:center;gap:28px;margin-bottom:14px;">
-            <img src="${esc(leftLogo)}" style="width:82px;height:82px;object-fit:contain;" alt="Logo Dinas" />
-            <img src="${esc(rightLogo)}" style="width:82px;height:82px;object-fit:contain;" alt="Logo Lembaga" />
-          </div>
-          <div style="font-family:Arial,sans-serif;font-weight:800;font-size:13pt;letter-spacing:0.6px;">PEMERINTAH KABUPATEN JEMBER</div>
-          <div style="font-family:Arial,sans-serif;font-weight:700;font-size:12pt;margin-top:2px;">DINAS PENDIDIKAN</div>
-          <div style="font-family:Arial,sans-serif;font-weight:700;font-size:11pt;margin-top:2px;">KORWIL BIDANG PENDIDIKAN KECAMATAN ${esc(s.kecamatan || 'AMBULU')}</div>
+      <div class="print-sheet ${orientation} ${paperClass}" style="display:flex;flex-direction:column;justify-content:space-between;text-align:center;padding:22mm 16mm;">
+        <div style="font-family:Arial,Helvetica,sans-serif;color:#000;">
+          <div style="font-weight:800;font-size:18pt;letter-spacing:0.5px;">LAPORAN</div>
+          <div style="font-weight:800;font-size:16pt;margin-top:4px;">ASET DARI DANA BOS</div>
+          <div style="font-weight:800;font-size:15pt;margin-top:6px;text-transform:uppercase;">${esc(s.nama_lembaga || '-')}</div>
+          <div style="font-weight:700;font-size:12.5pt;margin-top:6px;">SEMESTER KE : ${esc(tahapLbl)} TAHUN ${esc(tahun)}</div>
         </div>
 
-        <div style="margin:24px 0;">
-          <div style="font-family:Arial,sans-serif;font-weight:900;font-size:18pt;line-height:1.35;border-top:2px solid #000;border-bottom:2px solid #000;padding:14px 8px;">
-            LAPORAN PERTANGGUNGJAWABAN<br/>
-            REKONSILIASI DANA BOSP<br/>
-            <span style="font-size:13pt;font-weight:700;">ASET TETAP, PERSEDIAAN, PEMELIHARAAN, JASA, PAKAI HABIS &amp; PERJALANAN DINAS</span>
-          </div>
-          <div style="font-family:Arial,sans-serif;font-weight:700;font-size:13pt;margin-top:14px;">
-            SEMESTER / TAHAP : ${esc(tahapLbl)}<br/>
-            TAHUN ANGGARAN ${esc(tahun)}
-          </div>
+        <div style="margin:24px auto;">
+          <img src="${esc(leftLogo)}" style="width:200px;height:200px;object-fit:contain;" alt="Logo Kabupaten Jember" />
         </div>
 
-        <div style="font-family:Arial,sans-serif;">
-          <div style="font-size:12pt;font-weight:700;margin-bottom:4px;">DISUSUN OLEH :</div>
-          <div style="font-size:15pt;font-weight:900;text-transform:uppercase;">${esc(s.nama_lembaga || '-')}</div>
-          <div style="font-size:10.5pt;margin-top:4px;">NPSN : ${esc(s.npsn || '-')} &nbsp;|&nbsp; Kode Lokasi : ${esc(s.kode_lokasi || '-')}</div>
-          <div style="font-size:10pt;margin-top:3px;">${esc(s.alamat || '-')}${s.desa ? ', ' + esc(s.desa) : ''}, Kec. ${esc(s.kecamatan || 'AMBULU')}, Kab. Jember</div>
+        <div style="font-family:Arial,Helvetica,sans-serif;color:#000;">
+          <div style="font-weight:800;font-size:15pt;letter-spacing:0.5px;">PEMERINTAH KABUPATEN JEMBER</div>
+          <div style="font-weight:800;font-size:14pt;margin-top:4px;">DINAS PENDIDIKAN</div>
         </div>
       </div>
     `;
@@ -1101,70 +1087,84 @@ window.PrintTemplates = (function () {
       `Foto Copy Arkas ${tahun}`
     ];
 
-    const verifBlocks = [
-      ['JUMLAH BEBAN PEROLEHAN ASET TETAP KIB B KAPITALISASI', 'FORM RINCIAN ASET TETAP KIB B KAPITALISASI', kibBKap],
-      ['JUMLAH BEBAN PEROLEHAN ASET TETAP KIB E KAPITALISASI', 'FORM RINCIAN ASET TETAP KIB E KAPITALISASI', kibEKap],
-      ['JUMLAH BEBAN PEROLEHAN ASET TETAP KIB B TIDAK KAPITALISASI', 'FORM RINCIAN ASET TETAP KIB B TIDAK KAPITALISASI', kibBNon],
-      ['JUMLAH BEBAN PEROLEHAN ASET TETAP KIB E TIDAK KAPITALISASI', 'FORM RINCIAN ASET TETAP KIB E TIDAK KAPITALISASI', kibENon],
-      ['JUMLAH BEBAN BARANG PERSEDIAAN', 'FORM RINCIAN BEBAN PERSEDIAAN', persTot],
-      ['JUMLAH BEBAN BARANG PEMELIHARAAN', 'FORM RINCIAN BEBAN PEMELIHARAAN', pemTot],
-      ['JUMLAH BEBAN JASA', 'FORM RINCIAN JASA', jasaTot],
-      ['JUMLAH BEBAN PAKAI HABIS NON PERSEDIAAN', 'FORM RINCIAN PAKAI HABIS NON PERSEDIAAN', nonPersTot],
-      ['JUMLAH BEBAN PERJALANAN DINAS', 'FORM RINCIAN PERJALANAN DINAS', perjadinTot]
+    const blocks = [
+      { title: 'JUMLAH BEBAN PEROLEHAN ASET TETAP KIB B KAPITALISASI:', form: 'FORM RINCIAN ASET TETAP KIB B KAPITALISASI', bg: '#9999ff', paguLbl: '', colTot: 'Kolom P', colNota: 'Kolom q', colLuar: 'Kolom r', luarLbl: 'Diluar Beban Aset', val: kibBKap },
+      { title: 'JUMLAH BEBAN PEROLEHAN ASET TETAP KIB E KAPITALISASI:', form: 'FORM RINCIAN ASET TETAP KIB E KAPITALISASI', bg: '#ffc000', paguLbl: '', colTot: 'Kolom o', colNota: 'Kolom p', colLuar: 'Kolom q', luarLbl: 'Diluar Beban Aset', val: kibEKap },
+      { title: 'JUMLAH BEBAN PEROLEHAN ASET TETAP KIB B TIDAK KAPITALISASI:', form: 'FORM RINCIAN ASET TETAP KIB B TIDAK KAPITALISASI', bg: '#9999ff', paguLbl: '', colTot: 'Kolom p', colNota: 'Kolom q', colLuar: 'Kolom r', luarLbl: 'Diluar Beban Aset', val: kibBNon },
+      { title: 'JUMLAH BEBAN PEROLEHAN ASET TETAP KIB E TIDAK KAPITALISASI:', form: 'FORM RINCIAN ASET TETAP KIB E TIDAK KAPITALISASI', bg: '#ffc000', paguLbl: '', colTot: 'Kolom o', colNota: 'Kolom p', colLuar: 'Kolom q', luarLbl: 'Diluar Beban Aset', val: kibENon },
+      { title: 'JUMLAH BEBAN BARANG PERSEDIAAN', form: 'FORM RINCIAN BEBAN PERSEDIAAN', bg: '#ffff00', paguLbl: '', colTot: 'Kolom k', colNota: 'Kolom l', colLuar: 'Kolom m', luarLbl: 'Diluar Beban Persediaan', val: persTot },
+      { title: 'JUMLAH BEBAN BARANG PEMELIHARAAN :', form: 'FORM RINCIAN BEBAN PEMELIHARAAN', bg: '#ffff00', paguLbl: 'TOTAL PEMELIHARAAN MESIN DAN GEDUNG', colTot: 'Kolom j', colNota: 'Kolom k', colLuar: 'Kolom l', luarLbl: 'Diluar Beban Persediaan', val: pemTot },
+      { title: 'JUMLAH BEBAN JASA :', form: 'FORM RINCIAN JASA', bg: '#ffff00', paguLbl: '', colTot: 'Kolom j', colNota: 'Kolom k', colLuar: 'Kolom l', luarLbl: 'Diluar Beban Persediaan', val: jasaTot },
+      { title: 'JUMLAH BEBAN PAKAI HABIS NON PERSEDIAAN :', form: 'FORM RINCIAN PAKAI HABIS NON PERSEDIAAN', bg: '#ffff00', paguLbl: 'TOTAL JASA', colTot: 'Kolom j', colNota: 'Kolom k', colLuar: 'Kolom l', luarLbl: 'Diluar Beban Persediaan', val: nonPersTot },
+      { title: 'JUMLAH BEBAN PERJALANAN DINAS :', form: 'FORM RINCIAN PERJALANAN DINAS', bg: '#ffff00', paguLbl: 'TOTAL JASA', colTot: 'Kolom j', colNota: 'Kolom k', colLuar: 'Kolom l', luarLbl: 'Diluar Beban Persediaan', val: perjadinTot }
     ];
 
-    return `
-      <div class="print-sheet ${orientation} ${paperClass}" style="font-size:8.2pt;">
-        <div class="doc-title" style="margin-top:0;">LEMBAR VERIFIKASI</div>
-        <div class="doc-subtitle">ASET TETAP, PERSEDIAAN, PEMELIHARAAN, JASA, PAKAI HABIS, DAN PERJALANAN DINAS</div>
-        <div class="doc-subtitle" style="margin-bottom:6px;">SEMESTER / TAHAP KE : ${esc(tahapLbl)} &nbsp;|&nbsp; TAHUN ${esc(tahun)}</div>
-
-        <table class="info-table" style="font-size:8.5pt;margin-bottom:6px;">
-          <tr><td style="width:110px;">Nama Sekolah</td><td style="width:10px;">:</td><td><strong>${esc(s.nama_lembaga || '-')}</strong></td><td style="width:80px;">NPSN</td><td style="width:10px;">:</td><td>${esc(s.npsn || '-')}</td></tr>
-          <tr><td>Kecamatan</td><td>:</td><td>${esc(s.kecamatan || 'AMBULU')}</td><td>Kabupaten</td><td>:</td><td>JEMBER</td></tr>
-        </table>
-
-        <table class="print-table" style="font-size:7.6pt;margin-bottom:8px;">
+    const blocksHtml = blocks.map((b) => `
+      <div style="margin-top:5px;break-inside:avoid;">
+        <div style="font-family:Arial,sans-serif;font-weight:700;font-size:6.8pt;margin-bottom:1px;padding-left:18%;">${esc(b.title)}</div>
+        <table class="print-table" style="font-size:6.4pt;margin:0;">
           <thead>
-            <tr><th style="width:28px;">No</th><th>Berkas Kelengkapan</th><th style="width:65px;">Ceklist</th></tr>
-          </thead>
-          <tbody>
-            ${berkasList.map((b, i) => `
-              <tr>
-                <td class="text-center">${i + 1}</td>
-                <td>${esc(b)}</td>
-                <td class="text-center">[ &nbsp; ]</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-
-        <table class="print-table" style="font-size:7.4pt;">
-          <thead>
-            <tr>
-              <th>Kategori Beban</th>
-              <th>Pagu / Total Form Rincian</th>
-              <th>Sesuai Nota / Kuitansi</th>
-              <th>Diluar Beban</th>
-              <th>Selisih</th>
+            <tr style="background:${b.bg};color:#000;">
+              <th style="background:${b.bg};width:18%;">PAGU ANGGARAN</th>
+              <th colspan="4" style="background:${b.bg};">${esc(b.form)}</th>
+              <th style="background:${b.bg};width:14%;">SELISIH</th>
+            </tr>
+            <tr style="background:#f2f2f2;color:#000;">
+              <th rowspan="3" style="background:#f2f2f2;font-size:5.8pt;">${esc(b.paguLbl)}</th>
+              <th rowspan="3" style="background:#f2f2f2;">Total Harga (${esc(b.colTot)})</th>
+              <th rowspan="3" style="background:#f2f2f2;">Jumlah Nota</th>
+              <th colspan="2" style="background:#f2f2f2;">Total Harga</th>
+              <th rowspan="3" style="background:#f2f2f2;"></th>
+            </tr>
+            <tr style="background:#f2f2f2;color:#000;">
+              <th style="background:#f2f2f2;">Sesuai Nota/Kuitansi</th>
+              <th style="background:#f2f2f2;">${esc(b.luarLbl)}</th>
+            </tr>
+            <tr style="background:#f2f2f2;color:#000;">
+              <th style="background:#f2f2f2;">(${esc(b.colNota)})</th>
+              <th style="background:#f2f2f2;">(${esc(b.colLuar)})</th>
             </tr>
           </thead>
           <tbody>
-            ${verifBlocks.map(([title, formLbl, val]) => `
-              <tr>
-                <td><strong>${esc(title)}</strong><br/><span style="font-size:6.8pt;">${esc(formLbl)}</span></td>
-                <td class="num">${num(val)}</td>
-                <td class="num">${num(val)}</td>
-                <td class="num">0</td>
-                <td class="num">0</td>
-              </tr>
-            `).join('')}
+            <tr>
+              <td class="num" style="background:#d6dce4;">${num(b.val)}</td>
+              <td class="num">${num(b.val)}</td>
+              <td class="num"></td>
+              <td class="num">${num(b.val)}</td>
+              <td class="num">0</td>
+              <td class="num">0</td>
+            </tr>
           </tbody>
         </table>
+      </div>
+    `).join('');
 
-        <table class="info-table" style="font-size:8.5pt;margin-top:10px;">
-          <tr><td style="width:120px;">Tanda Tangan</td><td style="width:10px;">:</td><td style="width:180px;">........................................</td><td style="width:110px;">Diterima Tanggal</td><td style="width:10px;">:</td><td>........................................</td></tr>
-          <tr><td></td><td></td><td></td><td>Petugas Verifikasi</td><td>:</td><td>........................................</td></tr>
+    return `
+      <div class="print-sheet ${orientation} ${paperClass}" style="padding:8mm 10mm;font-family:Arial,Helvetica,sans-serif;">
+        <div class="doc-title" style="margin-top:0;font-size:10.5pt;">LEMBAR VERIFIKASI</div>
+        <div class="doc-subtitle" style="font-size:8.5pt;">ASET TETAP, PERSEDIAAN, PEMELIHARAAN, JASA, PAKAI HABIS, DAN PERJALANAN DINAS</div>
+        <div class="doc-subtitle" style="font-size:8.5pt;margin-bottom:4px;">SEMESTER KE : ${esc(tahapLbl)} TAHUN ${esc(tahun)}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:8.5pt;margin-bottom:4px;">
+          <span>${esc(s.nama_lembaga || '-')}</span>
+          <span style="background:#a6a6a6;color:#ff0000;padding:1px 8px;font-size:8pt;">${esc(s.kode_lokasi || '')}</span>
+        </div>
+
+        <div style="font-weight:700;font-size:7.5pt;margin-bottom:2px;">Berkas :</div>
+        <div style="font-size:6.8pt;line-height:1.3;margin-bottom:6px;">
+          ${berkasList.map((b) => `<div><span style="display:inline-block;width:10px;height:10px;border:1px solid #000;vertical-align:middle;margin-right:6px;"></span>${esc(b)}</div>`).join('')}
+        </div>
+
+        ${blocksHtml}
+
+        <table class="info-table" style="font-size:8pt;margin-top:10px;">
+          <tr>
+            <td style="width:110px;">Tanda Tangan</td><td style="width:10px;">:</td><td style="width:170px;"></td>
+            <td style="width:110px;">Diterima Tanggal</td><td style="width:10px;">:</td><td></td>
+          </tr>
+          <tr>
+            <td></td><td></td><td></td>
+            <td>Petugas Verifikasi</td><td>:</td><td></td>
+          </tr>
         </table>
       </div>
     `;
@@ -1205,41 +1205,55 @@ window.PrintTemplates = (function () {
 
     return `
       <div class="print-sheet ${orientation} ${paperClass}">
-        <div class="doc-title" style="margin-top:0;">REKAPITULASI KLASIFIKASI BELANJA BARANG DAN JASA BOS</div>
-        <div class="doc-subtitle" style="margin-bottom:8px;">SEMESTER / TAHAP : ${esc(tahapLbl)} &nbsp;|&nbsp; TAHUN ${esc(tahun)}</div>
+        <div class="doc-title" style="margin-top:0;">REKAPITULASI KLASIFIKASI BELANJA BARANG DAN JASA BOS SEMESTER ${esc(tahapLbl)} TAHUN ${esc(tahun)}</div>
 
-        <table class="print-table rincian-compact">
+        <table class="print-table rincian-compact" style="margin-top:10px;">
           <thead>
-            <tr>
-              <th rowspan="2">NO</th>
-              <th rowspan="2">NAMA SEKOLAH</th>
-              <th rowspan="2">KECAMATAN</th>
-              <th colspan="2">BELANJA PERSEDIAAN</th>
-              <th colspan="4">BELANJA JASA</th>
-              <th colspan="4">BELANJA PEMELIHARAAN</th>
-              <th colspan="2">BELANJA PERJALANAN DINAS</th>
-              <th rowspan="2">JUMLAH TOTAL</th>
+            <tr style="background:#bdd7ee;color:#000;">
+              <th rowspan="2" style="background:#bdd7ee;">NO</th>
+              <th rowspan="2" style="background:#bdd7ee;">NAMA SEKOLAH</th>
+              <th rowspan="2" style="background:#bdd7ee;">KECAMATAN</th>
+              <th style="background:#bdd7ee;">BELANJA PERSEDIAAN</th>
+              <th rowspan="2" style="background:#bdd7ee;">JUMLAH</th>
+              <th colspan="4" style="background:#bdd7ee;">BELANJA JASA</th>
+              <th colspan="4" style="background:#bdd7ee;">BELANJA PEMELIHARAAN</th>
+              <th colspan="2" style="background:#bdd7ee;">BELANJA PERJALANAN DINAS</th>
+              <th rowspan="2" style="background:#bdd7ee;">JUMLAH TOTAL</th>
             </tr>
-            <tr>
-              <th>Belanja Barang Pakai Habis</th>
-              <th>JUMLAH</th>
-              <th>Belanja Jasa Kantor</th>
-              <th>Belanja Sewa</th>
-              <th>Belanja Kursus</th>
-              <th>JUMLAH</th>
-              <th>Belanja Pemeliharaan Alat</th>
-              <th>Belanja Pemeliharaan Bangunan</th>
-              <th>Belanja Pemeliharaan Barang Bercorak Kesenian</th>
-              <th>JUMLAH</th>
-              <th>Belanja Perjalanan Dinas Dalam Negeri</th>
-              <th>JUMLAH</th>
+            <tr style="background:#bdd7ee;color:#000;">
+              <th style="background:#bdd7ee;">Belanja Barang Pakai Habis</th>
+              <th style="background:#bdd7ee;">Belanja Jasa Kantor</th>
+              <th style="background:#bdd7ee;">Belanja Sewa</th>
+              <th style="background:#bdd7ee;">Belanja Kursus</th>
+              <th style="background:#bdd7ee;">JUMLAH</th>
+              <th style="background:#bdd7ee;">Belanja Pemeliharaan Alat</th>
+              <th style="background:#bdd7ee;">Belanja Pemeliharaan Bangunan</th>
+              <th style="background:#bdd7ee;">Belanja Pemeliharaan Barang Bercorak Kesenian</th>
+              <th style="background:#bdd7ee;">JUMLAH</th>
+              <th style="background:#bdd7ee;">Belanja Perjalanan Dinas Dalam Negeri</th>
+              <th style="background:#bdd7ee;">JUMLAH</th>
             </tr>
-            <tr class="sub-hdr">
-              <th>a</th><th>b</th><th>c</th><th>d</th><th>e (d)</th><th>f</th><th>g</th><th>h</th><th>i (f+g+h)</th><th>j</th><th>k</th><th>l</th><th>m (j+k+l)</th><th>n</th><th>o (n)</th><th>t (e+i+m+o)</th>
+            <tr class="sub-hdr" style="color:#000;">
+              <th style="background:#d0cece;">a</th>
+              <th style="background:#d0cece;">b</th>
+              <th style="background:#d0cece;">c</th>
+              <th style="background:#d0cece;">d</th>
+              <th style="background:#d0cece;">e (d)</th>
+              <th style="background:#fff2cc;">f</th>
+              <th style="background:#fff2cc;">g</th>
+              <th style="background:#fff2cc;">h</th>
+              <th style="background:#fff2cc;">i (f+g+h)</th>
+              <th style="background:#d0cece;">i</th>
+              <th style="background:#d0cece;">j</th>
+              <th style="background:#d0cece;">k</th>
+              <th style="background:#d0cece;">l (i+j+k)</th>
+              <th style="background:#fff2cc;">m</th>
+              <th style="background:#fff2cc;">n (m)</th>
+              <th style="background:#d0cece;">t (e+i+l+n)</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
+            <tr style="background:#ffffff;">
               <td class="text-center">1</td>
               <td>${esc(s.nama_lembaga || '-')}</td>
               <td class="text-center">${esc(s.kecamatan || 'AMBULU')}</td>
@@ -1257,8 +1271,8 @@ window.PrintTemplates = (function () {
               <td class="num">${num(perjadinTot)}</td>
               <td class="num"><strong>${num(grandTotal)}</strong></td>
             </tr>
-            <tr class="tot-row">
-              <td colspan="3" class="text-center">JUMLAH</td>
+            <tr style="background:#ffffff;font-weight:700;">
+              <td colspan="3"></td>
               <td class="num">${num(persTot)}</td>
               <td class="num">${num(persTot)}</td>
               <td class="num">${num(jasaKantor)}</td>
@@ -1281,6 +1295,7 @@ window.PrintTemplates = (function () {
           <div class="sig-box">
             <div class="sig-date">${esc(kotaTtd(s))}, ${esc(dateIndo(ds.printDate))}</div>
             <div>KEPALA SEKOLAH</div>
+            <div>${esc(s.nama_lembaga || '')}</div>
             ${renderSigSpace(s, ['Kepala'], s.ks_nama)}
             <div class="sig-name">${esc(s.ks_nama || '..............................')}</div>
             <div>NIP. ${esc(s.ks_nip || '-')}</div>
@@ -1307,34 +1322,40 @@ window.PrintTemplates = (function () {
 
     return `
       <div class="print-sheet ${orientation} ${paperClass}">
-        <div class="doc-title" style="margin-top:0;">REKAPITULASI RINCIAN BELANJA MODAL BOS</div>
-        <div class="doc-subtitle" style="margin-bottom:8px;">SEMESTER / TAHAP : ${esc(tahapLbl)} &nbsp;|&nbsp; TAHUN ${esc(tahun)}</div>
+        <div class="doc-title" style="margin-top:0;">REKAPITULASI RINCIAN BELANJA MODAL BOS SEMESTER ${esc(tahapLbl)} TAHUN ${esc(tahun)}</div>
 
-        <table class="print-table">
+        <table class="print-table" style="margin-top:10px;">
           <thead>
-            <tr>
-              <th rowspan="3" style="width:36px;">NO</th>
-              <th rowspan="3">NAMA SEKOLAH</th>
-              <th rowspan="3" style="width:110px;">KECAMATAN</th>
-              <th colspan="4">BELANJA MODAL BOS TERDIRI DARI</th>
-              <th rowspan="3" style="width:120px;">JUMLAH</th>
+            <tr style="background:#bdd7ee;color:#000;">
+              <th rowspan="3" style="background:#bdd7ee;width:36px;">NO</th>
+              <th rowspan="3" style="background:#bdd7ee;">NAMA SEKOLAH</th>
+              <th rowspan="3" style="background:#bdd7ee;width:110px;">KECAMATAN</th>
+              <th colspan="5" style="background:#bdd7ee;">BELANJA MODAL BOS TERDIRI DARI</th>
             </tr>
-            <tr>
-              <th colspan="2">BELANJA MODAL PERALATAN DAN MESIN ( KIB B )</th>
-              <th colspan="2">BELANJA MODAL ASET TETAP LAINNYA ( KIB E )</th>
+            <tr style="background:#bdd7ee;color:#000;">
+              <th colspan="2" style="background:#bdd7ee;">BELANJA MODAL PERALATAN DAN MESIN ( KIB B )</th>
+              <th colspan="2" style="background:#bdd7ee;">BELANJA MODAL ASET TETAP LAINNYA ( KIB E )</th>
+              <th rowspan="2" style="background:#bdd7ee;width:120px;">JUMLAH</th>
             </tr>
-            <tr>
-              <th>Kapitalisasi</th>
-              <th>Non Kapitalisasi</th>
-              <th>Kapitalisasi</th>
-              <th>Non Kapitalisasi</th>
+            <tr style="background:#bdd7ee;color:#000;">
+              <th style="background:#bdd7ee;">Kapitalisasi</th>
+              <th style="background:#bdd7ee;">Non Kapitalisasi</th>
+              <th style="background:#bdd7ee;">Kapitalisasi</th>
+              <th style="background:#bdd7ee;">Non Kapitalisasi</th>
             </tr>
-            <tr class="sub-hdr">
-              <th>a</th><th>b</th><th>c</th><th>d</th><th>e</th><th>f</th><th>g</th><th>h ( d+e+f+g )</th>
+            <tr class="sub-hdr" style="color:#000;">
+              <th style="background:#d9d9d9;">a</th>
+              <th style="background:#d9d9d9;">b</th>
+              <th style="background:#d9d9d9;">c</th>
+              <th style="background:#d9d9d9;">d</th>
+              <th style="background:#d9d9d9;">e</th>
+              <th style="background:#d9d9d9;">f</th>
+              <th style="background:#d9d9d9;">g</th>
+              <th style="background:#d9d9d9;">h ( d+e+f+g )</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
+            <tr style="background:#ffffff;">
               <td class="text-center">1</td>
               <td>${esc(s.nama_lembaga || '-')}</td>
               <td class="text-center">${esc(s.kecamatan || 'AMBULU')}</td>
@@ -1344,13 +1365,15 @@ window.PrintTemplates = (function () {
               <td class="num">${num(kibENon)}</td>
               <td class="num"><strong>${num(totalModal)}</strong></td>
             </tr>
-            <tr class="tot-row">
-              <td colspan="3" class="text-center">JUMLAH</td>
-              <td class="num">${num(kibBKap)}</td>
-              <td class="num">${num(kibBNon)}</td>
-              <td class="num">${num(kibEKap)}</td>
-              <td class="num">${num(kibENon)}</td>
-              <td class="num">${num(totalModal)}</td>
+            <tr style="background:#bdd7ee;color:#000;font-weight:700;">
+              <td style="background:#bdd7ee;"></td>
+              <td class="text-center" style="background:#bdd7ee;">JUMLAH</td>
+              <td style="background:#bdd7ee;"></td>
+              <td class="num" style="background:#bdd7ee;">${num(kibBKap)}</td>
+              <td class="num" style="background:#bdd7ee;">${num(kibBNon)}</td>
+              <td class="num" style="background:#bdd7ee;">${num(kibEKap)}</td>
+              <td class="num" style="background:#bdd7ee;">${num(kibENon)}</td>
+              <td class="num" style="background:#bdd7ee;">${num(totalModal)}</td>
             </tr>
           </tbody>
         </table>
@@ -1360,6 +1383,7 @@ window.PrintTemplates = (function () {
           <div class="sig-box">
             <div class="sig-date">${esc(kotaTtd(s))}, ${esc(dateIndo(ds.printDate))}</div>
             <div>KEPALA SEKOLAH</div>
+            <div>${esc(s.nama_lembaga || '')}</div>
             ${renderSigSpace(s, ['Kepala'], s.ks_nama)}
             <div class="sig-name">${esc(s.ks_nama || '..............................')}</div>
             <div>NIP. ${esc(s.ks_nip || '-')}</div>
