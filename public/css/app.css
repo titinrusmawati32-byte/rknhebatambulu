@@ -712,8 +712,8 @@ body {
 }
 
 .sig-box { text-align: center; break-inside: avoid; page-break-inside: avoid; }
-.sig-space { height: 54px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.sig-img { max-height: 52px; max-width: 145px; object-fit: contain; mix-blend-mode: multiply; }
+.sig-space { height: 78px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sig-img { max-height: 76px; max-width: 210px; object-fit: contain; mix-blend-mode: multiply; filter: contrast(1.28) brightness(1.02); }
 .sig-name { font-weight: 700; text-decoration: underline; }
 .sig-date { text-align: center; margin-bottom: 2px; }
 .coret { text-decoration: line-through; color: #555555; }
