@@ -531,6 +531,8 @@ body {
 .print-sheet:last-child { margin-bottom: 0; }
 .print-sheet.portrait { width: 210mm; min-height: 297mm; }
 .print-sheet.portrait.paper-f4 { width: 215mm; min-height: 330mm; padding: 11mm 13mm; }
+.print-sheet.cover-sheet-f4 { height: 306mm !important; min-height: 306mm !important; }
+.print-sheet.cover-sheet-a4 { height: 272mm !important; min-height: 272mm !important; }
 .print-sheet.landscape { width: 297mm; min-height: 210mm; padding: 9mm 11mm; font-size: 9pt; }
 .print-sheet.landscape.paper-f4 { width: 330mm; min-height: 215mm; padding: 8mm 10mm; font-size: 8.6pt; }
 
@@ -735,6 +737,8 @@ body {
     min-height: auto !important;
     overflow: visible !important;
   }
+  .print-sheet.cover-sheet-f4 { height: 304mm !important; min-height: 304mm !important; display: flex !important; padding: 14mm 12mm !important; }
+  .print-sheet.cover-sheet-a4 { height: 270mm !important; min-height: 270mm !important; display: flex !important; padding: 14mm 12mm !important; }
   thead { display: table-header-group; }
   tr { break-inside: avoid; page-break-inside: avoid; }
   .page-break { page-break-after: always; break-after: page; }

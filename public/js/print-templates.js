@@ -1019,30 +1019,43 @@ window.PrintTemplates = (function () {
     return (arr || []).reduce((acc, r) => acc + Math.round((Number(r.vol) || 1) * (Number(r.harga_satuan) || 0)), 0);
   }
 
+  function resolveSemesterNum(s, range) {
+    const pk = range && range.key ? String(range.key) : '';
+    if (pk === 'THP_1') return '1';
+    if (pk === 'THP_2') return '2';
+    if (pk === 'SEMUA') return '1 & 2';
+    if (/^\d{2}$/.test(pk)) return Number(pk) <= 6 ? '1' : '2';
+    const t = String((s && s.tahap) || '');
+    if (/1/.test(t) && !/2/.test(t)) return '1';
+    if (/2/.test(t) && !/1/.test(t)) return '2';
+    return '1 & 2';
+  }
+
   function renderCoverRekon(ds, opts) {
     const s = ds.school;
     const paperClass = opts.paperSize === 'A4' ? '' : 'paper-f4';
     const orientation = opts.orientation || 'portrait';
     const tahun = s.tahun || 2026;
-    const tahapLbl = resolveTahapLabel(s, ds.range);
+    const semNum = resolveSemesterNum(s, ds.range);
     const leftLogo = s.logo_dinas_dataurl || 'assets/logo-jember.jpg';
+    const heightClass = opts.paperSize === 'A4' ? 'cover-sheet-a4' : 'cover-sheet-f4';
 
     return `
-      <div class="print-sheet ${orientation} ${paperClass}" style="display:flex;flex-direction:column;justify-content:space-between;text-align:center;padding:22mm 16mm;">
-        <div style="font-family:Arial,Helvetica,sans-serif;color:#000;">
+      <div class="print-sheet ${orientation} ${paperClass} ${heightClass}" style="display:flex;flex-direction:column;justify-content:space-between;text-align:center;padding:18mm 14mm;">
+        <div style="font-family:Arial,Helvetica,sans-serif;color:#000;line-height:1.45;">
           <div style="font-weight:800;font-size:18pt;letter-spacing:0.5px;">LAPORAN</div>
-          <div style="font-weight:800;font-size:16pt;margin-top:4px;">ASET DARI DANA BOS</div>
-          <div style="font-weight:800;font-size:15pt;margin-top:6px;text-transform:uppercase;">${esc(s.nama_lembaga || '-')}</div>
-          <div style="font-weight:700;font-size:12.5pt;margin-top:6px;">SEMESTER KE : ${esc(tahapLbl)} TAHUN ${esc(tahun)}</div>
+          <div style="font-weight:800;font-size:16pt;">ASET DARI DANA BOS</div>
+          <div style="font-weight:800;font-size:15pt;text-transform:uppercase;">${esc(s.nama_lembaga || '-')}</div>
+          <div style="font-weight:700;font-size:13pt;margin-top:4px;">SEMESTER KE ${esc(semNum)} : &nbsp;TAHUN ${esc(tahun)}</div>
         </div>
 
-        <div style="margin:24px auto;">
-          <img src="${esc(leftLogo)}" style="width:200px;height:200px;object-fit:contain;" alt="Logo Kabupaten Jember" />
+        <div style="margin:auto;">
+          <img src="${esc(leftLogo)}" style="width:220px;height:220px;object-fit:contain;" alt="Logo Kabupaten Jember" />
         </div>
 
-        <div style="font-family:Arial,Helvetica,sans-serif;color:#000;">
+        <div style="font-family:Arial,Helvetica,sans-serif;color:#000;line-height:1.4;">
           <div style="font-weight:800;font-size:15pt;letter-spacing:0.5px;">PEMERINTAH KABUPATEN JEMBER</div>
-          <div style="font-weight:800;font-size:14pt;margin-top:4px;">DINAS PENDIDIKAN</div>
+          <div style="font-weight:800;font-size:14pt;">DINAS PENDIDIKAN</div>
         </div>
       </div>
     `;

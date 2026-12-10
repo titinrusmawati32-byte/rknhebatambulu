@@ -429,7 +429,7 @@ async function runTests() {
     assert.ok(pemRender.html.includes('RINCIAN BEBAN PEMELIHARAAN DARI DANA BOS'), 'Pemeliharaan title mismatch');
     assert.ok(pemRender.html.includes('Diluar Beban Pemeliharaan') && pemRender.html.includes('BPU77/05.08.01./THP II/2026'), 'Pemeliharaan columns/kwitansi mismatch');
     const covRender = PrintB.render('cover_rekon', sbjBundle, { periodKey: 'THP_1', paperSize: 'F4', orientation: 'portrait' });
-    assert.ok(covRender.html.includes('ASET DARI DANA BOS') && covRender.html.includes('SDN SUMBEREJO 04'));
+    assert.ok(covRender.html.includes('ASET DARI DANA BOS') && covRender.html.includes('SDN SUMBEREJO 04') && covRender.html.includes('SEMESTER KE 1 :') && covRender.html.includes('cover-sheet-f4'));
     const verRender = PrintB.render('lembar_verifikasi', sbjBundle, { periodKey: 'SEMUA', paperSize: 'F4', orientation: 'portrait' });
     assert.ok(verRender.html.includes('LEMBAR VERIFIKASI') && verRender.html.includes('#9999ff') && verRender.html.includes('#ffc000') && verRender.html.includes('#d6dce4'));
     const barjasRender = PrintB.render('rekap_barjas', sbjBundle, { periodKey: 'SEMUA', paperSize: 'F4', orientation: 'landscape' });
