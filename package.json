@@ -1,6 +1,6 @@
 {
   "name": "rekon-bosp-ambulu",
-  "version": "1.0.17",
+  "version": "1.0.18",
   "description": "Aplikasi Rekonsiliasi BOSP Khusus 40 SDN Kecamatan Ambulu (Login Kode Akses + LocalStorage Portable + Format 1-8 & Kartu Barang)",
   "main": "electron-main.js",
   "scripts": {
