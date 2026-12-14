@@ -221,37 +221,57 @@
           </div>
 
           <div class="upload-grid">
-            <label class="drop-box">
-              <input id="inpRkas" type="file" accept=".xlsx,.xls,.xlsm,.ods,.csv" hidden />
-              <div class="drop-step">1</div>
-              <div class="drop-title">RKAS Triwulan (.xlsx/.csv)</div>
-              <div class="drop-desc">Acuan perencanaan volume, satuan &amp; harga satuan (3/4 Triwulan).</div>
-              <div id="statusRkas" class="drop-status">Pilih file RKAS...</div>
-            </label>
+            <div class="drop-card">
+              <label class="drop-box">
+                <input id="inpRkas" type="file" accept=".xlsx,.xls,.xlsm,.ods,.csv" hidden />
+                <div class="drop-step">1</div>
+                <div class="drop-title">RKAS Triwulan (.xlsx/.csv)</div>
+                <div class="drop-desc">Acuan perencanaan volume, satuan &amp; harga satuan (3/4 Triwulan).</div>
+              </label>
+              <div class="drop-status-row">
+                <div id="statusRkas" class="drop-status">Pilih file RKAS...</div>
+                <button type="button" id="btnClearRkas" class="btn-clear-file" data-clear-file="rkas" hidden>✕ Hapus</button>
+              </div>
+            </div>
 
-            <label class="drop-box">
-              <input id="inpBku" type="file" accept=".xlsx,.xls,.csv" hidden />
-              <div class="drop-step">2</div>
-              <div class="drop-title">BKU Keseluruhan (.xlsx/.csv)</div>
-              <div class="drop-desc">Data keseluruhan kas, kontrol total &amp; sumber utama Jasa / Sewa.</div>
-              <div id="statusBku" class="drop-status">Pilih file BKU...</div>
-            </label>
+            <div class="drop-card">
+              <label class="drop-box">
+                <input id="inpBku" type="file" accept=".xlsx,.xls,.csv" hidden />
+                <div class="drop-step">2</div>
+                <div class="drop-title">BKU Keseluruhan (.xlsx/.csv)</div>
+                <div class="drop-desc">Data keseluruhan kas, kontrol total &amp; sumber utama Jasa / Sewa.</div>
+              </label>
+              <div class="drop-status-row">
+                <div id="statusBku" class="drop-status">Pilih file BKU...</div>
+                <button type="button" id="btnClearBku" class="btn-clear-file" data-clear-file="bku" hidden>✕ Hapus</button>
+              </div>
+            </div>
 
-            <label class="drop-box">
-              <input id="inpBhp" type="file" accept=".xlsx,.xls,.csv" hidden />
-              <div class="drop-step">3</div>
-              <div class="drop-title">BHP Persediaan (.xlsx/.csv)</div>
-              <div class="drop-desc">Khusus 5.1.02.01 untuk rincian Persediaan, Format 1–8 &amp; Kartu Barang.</div>
-              <div id="statusBhp" class="drop-status">Pilih file BHP...</div>
-            </label>
+            <div class="drop-card">
+              <label class="drop-box">
+                <input id="inpBhp" type="file" accept=".xlsx,.xls,.csv" hidden />
+                <div class="drop-step">3</div>
+                <div class="drop-title">BHP Persediaan (.xlsx/.csv)</div>
+                <div class="drop-desc">Khusus 5.1.02.01 untuk rincian Persediaan, Format 1–8 &amp; Kartu Barang.</div>
+              </label>
+              <div class="drop-status-row">
+                <div id="statusBhp" class="drop-status">Pilih file BHP...</div>
+                <button type="button" id="btnClearBhp" class="btn-clear-file" data-clear-file="bhp" hidden>✕ Hapus</button>
+              </div>
+            </div>
 
-            <label class="drop-box">
-              <input id="inpBhm" type="file" accept=".xlsx,.xls,.csv" hidden />
-              <div class="drop-step">4</div>
-              <div class="drop-title">BHM Modal (.xlsx/.csv)</div>
-              <div class="drop-desc">Khusus 5.2 untuk penggolongan KIB B/E &amp; Nomor Seri per unit.</div>
-              <div id="statusBhm" class="drop-status">Pilih file BHM...</div>
-            </label>
+            <div class="drop-card">
+              <label class="drop-box">
+                <input id="inpBhm" type="file" accept=".xlsx,.xls,.csv" hidden />
+                <div class="drop-step">4</div>
+                <div class="drop-title">BHM Modal (.xlsx/.csv)</div>
+                <div class="drop-desc">Khusus 5.2 untuk penggolongan KIB B/E &amp; Nomor Seri per unit.</div>
+              </label>
+              <div class="drop-status-row">
+                <div id="statusBhm" class="drop-status">Pilih file BHM...</div>
+                <button type="button" id="btnClearBhm" class="btn-clear-file" data-clear-file="bhm" hidden>✕ Hapus</button>
+              </div>
+            </div>
           </div>
 
           <div id="statusPers" class="muted" style="font-size:12px;margin-top:8px;"></div>

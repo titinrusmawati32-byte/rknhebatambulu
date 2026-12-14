@@ -181,6 +181,15 @@
     const bhmSt = document.getElementById('statusBhm');
     if (bhmSt) bhmSt.textContent = (b.bhm || []).length ? `✓ ${b.bhm.length} item BHM tersimpan` : (b.modal?.length ? `(${b.modal.length} unit KIB tersimpan)` : 'Pilih file BHM...');
 
+    const clrRkas = document.getElementById('btnClearRkas');
+    if (clrRkas) clrRkas.hidden = !(b.rkas && b.rkas.length > 0);
+    const clrBku = document.getElementById('btnClearBku');
+    if (clrBku) clrBku.hidden = !(b.bku && b.bku.length > 0);
+    const clrBhp = document.getElementById('btnClearBhp');
+    if (clrBhp) clrBhp.hidden = !(b.bhp && b.bhp.length > 0);
+    const clrBhm = document.getElementById('btnClearBhm');
+    if (clrBhm) clrBhm.hidden = !(b.bhm && b.bhm.length > 0);
+
     const form = document.getElementById('formIdentitas');
     if (form) {
       form.querySelectorAll('input[name]').forEach((input) => {
@@ -1056,6 +1065,59 @@
     };
     document.getElementById('btnAutoReconcile')?.addEventListener('click', handleReconcile);
     document.getElementById('btnRunReconcileTop')?.addEventListener('click', handleReconcile);
+
+    document.querySelectorAll('[data-clear-file]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!state.sessionKey || !state.bundle) return;
+        const kind = btn.dataset.clearFile;
+        const labels = {
+          rkas: 'RKAS Triwulan',
+          bku: 'BKU Keseluruhan',
+          bhp: 'BHP Persediaan',
+          bhm: 'BHM Modal'
+        };
+        const label = labels[kind] || kind.toUpperCase();
+        if (!window.confirm(
+          `Hapus data upload ${label} pada Tahap aktif ini?\n\n` +
+          `File upload lain, Identitas Sekolah, Logo, dan TTD tetap aman.`
+        )) return;
+
+        const next = { ...state.bundle };
+        if (kind === 'rkas') {
+          state.rkasRows = [];
+          next.rkas = [];
+          const inp = document.getElementById('inpRkas');
+          if (inp) inp.value = '';
+        } else if (kind === 'bku') {
+          state.bkuParsed = null;
+          next.bku = [];
+          next.jasa = [];
+          next.pemeliharaan = [];
+          next.non_persediaan = [];
+          next.perjalanan_dinas = [];
+          if (!(next.bhp || []).length) next.persediaan = [];
+          if (!(next.bhm || []).length) next.modal = [];
+          const inp = document.getElementById('inpBku');
+          if (inp) inp.value = '';
+        } else if (kind === 'bhp') {
+          state.bhpItems = [];
+          next.bhp = [];
+          next.persediaan = [];
+          const inp = document.getElementById('inpBhp');
+          if (inp) inp.value = '';
+        } else if (kind === 'bhm') {
+          state.bhmItems = [];
+          next.bhm = [];
+          next.modal = [];
+          const inp = document.getElementById('inpBhm');
+          if (inp) inp.value = '';
+        }
+        persistBundle(next);
+        toast(`Data ${label} berhasil dihapus. Silakan upload ulang file yang benar.`, 'success');
+      });
+    });
 
     document.getElementById('btnResetLocalSeed')?.addEventListener('click', () => {
       if (!state.sessionKey) return;

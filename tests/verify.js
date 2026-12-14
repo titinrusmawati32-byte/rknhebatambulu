@@ -580,7 +580,13 @@ async function runTests() {
     assert.strictEqual(pHtmlXls.rkasItems.length, 1);
     assert.strictEqual(pHtmlXls.rkasItems[0].kode_rekening, '5.1.02.02.01.0061');
     assert.strictEqual(pHtmlXls.rkasItems[0].jumlah, 600000);
-    console.log('[PASS] Flexible RKAS Triwulan parser (shifted cols, 12-digit rek, semicolon CSV, HTML .xls) verified');
+    for (const id of ['btnClearRkas', 'btnClearBku', 'btnClearBhp', 'btnClearBhm']) {
+      assert.ok(htmlRaw.includes(`id="${id}"`), `Missing clear button ${id}`);
+    }
+    const appJsSrc = fs.readFileSync(path.join(ROOT, 'public/js/app.js'), 'utf8');
+    new vm.Script(appJsSrc, { filename: 'public/js/app.js' });
+    assert.ok(appJsSrc.includes('data-clear-file'), 'Missing per-file clear handler in app.js');
+    console.log('[PASS] Flexible RKAS Triwulan parser & Per-file Clear buttons verified');
   } finally {
     srv2.close();
   }
