@@ -4,43 +4,77 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>REKON BOSP KECAMATAN AMBULU — 40 SDN Kab. Jember</title>
+  <link rel="icon" type="image/png" href="assets/logo-app.png" />
   <link rel="stylesheet" href="css/app.css" />
 </head>
 <body>
   <!-- Login Gate -->
   <div id="loginOverlay" class="login-overlay">
-    <div class="login-card">
-      <div class="login-brand-row">
-        <img src="assets/logo-jember.jpg" alt="Logo Kab. Jember" />
-        <div>
-          <h1 class="login-title">REKON BOSP KECAMATAN AMBULU</h1>
-          <div class="login-sub">Portal Operator 40 SD Negeri • Penyimpanan Lokal Perangkat</div>
+    <div class="login-shell">
+      <div class="login-hero">
+        <div class="login-hero-tag">🏫 Portal Operator • 40 SD Negeri Kab. Jember</div>
+        <h1 class="login-hero-title">REKON BOSP<br /><span>KECAMATAN AMBULU</span></h1>
+        <p class="login-hero-sub">Aplikasi rekonsiliasi belanja BOSP offline-first yang cepat, rapi, dan siap cetak format resmi LPJ maupun export Excel.</p>
+        <div class="login-feat-list">
+          <div class="login-feat-item">
+            <div class="login-feat-ico">⚡</div>
+            <div>
+              <strong>Rekon Otomatis 4 File ARKAS</strong>
+              <span>RKAS Triwulan, BKU, BHP &amp; BHM langsung terklasifikasi</span>
+            </div>
+          </div>
+          <div class="login-feat-item">
+            <div class="login-feat-ico">🖨️</div>
+            <div>
+              <strong>Cetak Format 1–9 &amp; Rincian F4</strong>
+              <span>Siap print lengkap dengan TTD Kepala Sekolah, Bendahara &amp; Pengurus</span>
+            </div>
+          </div>
+          <div class="login-feat-item">
+            <div class="login-feat-ico">📊</div>
+            <div>
+              <strong>Export Template Resmi LPJ (.xlsx)</strong>
+              <span>Terisi otomatis ke template Excel resmi tanpa error formula</span>
+            </div>
+          </div>
         </div>
       </div>
 
-      <form id="loginForm" class="login-form">
-        <div class="login-field">
-          <label for="loginSchoolSelect">Pilih Lembaga (Opsional — bisa deteksi otomatis dari Kode Akses)</label>
-          <select id="loginSchoolSelect">
-            <option value="">-- Deteksi Otomatis dari Kode Akses --</option>
-          </select>
-        </div>
-
-        <div class="login-field">
-          <label for="loginAccessCode">Kode Akses Lembaga</label>
-          <div class="code-input-wrap">
-            <input id="loginAccessCode" type="password" placeholder="Contoh: AMB-25-XXXX" autocomplete="off" required />
-            <button type="button" id="btnToggleCodeVis" class="btn btn-secondary">Lihat</button>
+      <div class="login-card">
+        <div class="login-brand-row">
+          <img src="assets/logo-app.png" alt="Logo Operator Sekolah Kecamatan Ambulu" class="login-app-logo" />
+          <div>
+            <h2 class="login-title">Masuk Data Lembaga</h2>
+            <div class="login-sub">Penyimpanan lokal aman di perangkat ini (Offline)</div>
           </div>
         </div>
 
-        <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;">Masuk ke Data Lembaga</button>
-        <div id="loginErrorMsg" class="login-error-msg" style="display:none;"></div>
-      </form>
+        <form id="loginForm" class="login-form">
+          <div class="login-field">
+            <label for="loginSchoolSelect">Pilih Lembaga (Opsional — bisa deteksi otomatis dari Kode Akses)</label>
+            <select id="loginSchoolSelect">
+              <option value="">-- Deteksi Otomatis dari Kode Akses --</option>
+            </select>
+          </div>
 
-      <div class="login-note">
-        <strong>Info Penyimpanan Lokal &amp; Pindah Device:</strong><br />
-        Data setiap lembaga disimpan otomatis di <code>localStorage</code> browser perangkat ini. Jika ingin membuka di laptop lain dengan kode akses yang sama, klik <strong>Unduh Cadangan (.rekon.json)</strong> sebelum pindah, lalu klik <strong>Muat Cadangan</strong> setelah login di perangkat baru.
+          <div class="login-field">
+            <label for="loginAccessCode">Kode Akses Lembaga</label>
+            <div class="code-input-wrap">
+              <input id="loginAccessCode" type="password" placeholder="Contoh: AMB-25-XXXX" autocomplete="off" required />
+              <button type="button" id="btnToggleCodeVis" class="btn btn-secondary">Lihat</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary login-submit-btn">Masuk ke Data Lembaga →</button>
+          <div id="loginErrorMsg" class="login-error-msg" style="display:none;"></div>
+        </form>
+
+        <details class="login-note">
+          <summary>💾 Data tersimpan lokal di browser perangkat ini • <span>Panduan Pindah Laptop?</span></summary>
+          <p>
+            Data setiap lembaga disimpan otomatis di <code>localStorage</code> browser perangkat ini. Jika ingin membuka di laptop lain dengan kode akses yang sama, klik <strong>Unduh Cadangan (.rekon.json)</strong> sebelum pindah, lalu klik <strong>Muat Data (.json)</strong> setelah login di perangkat baru.
+          </p>
+        </details>
       </div>
     </div>
   </div>
@@ -50,7 +84,7 @@
     <aside id="appSidebar" class="sidebar">
       <div class="side-top-row">
         <div class="brand">
-          <div class="brand-badge">RA</div>
+          <div class="brand-badge"><img src="assets/logo-app.png" alt="Logo Rekon Ambulu" class="brand-logo-img" /></div>
           <div class="nav-label">
             <div class="brand-title">REKON AMBULU</div>
             <div class="brand-sub">40 SDN Kec. Ambulu</div>

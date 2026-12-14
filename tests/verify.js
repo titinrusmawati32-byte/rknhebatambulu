@@ -622,6 +622,12 @@ async function runTests() {
     const kpiIdx = htmlRaw.indexOf('class="kpi-grid');
     assert.ok(dashIdx > 0 && topbarIdx > dashIdx && kpiIdx > dashIdx, 'Topbar & KPI grid should live inside #tab-dashboard');
     assert.ok(htmlRaw.includes('id="cetakCatTabs"') && htmlRaw.includes('id="cetakQuickJump"'), 'Missing grouped Cetak controls');
+    assert.ok(htmlRaw.includes('class="login-shell"') && fs.existsSync(path.join(ROOT, 'public/fonts/PlusJakartaSans-Latin.woff2')), 'Missing Split-Screen Login or offline Plus Jakarta Sans font');
+    assert.ok(htmlRaw.includes('assets/logo-app.png') && fs.existsSync(path.join(ROOT, 'public/assets/logo-app.png')), 'Missing custom app logo');
+    const fontRes = await reqHttp('GET', '/fonts/PlusJakartaSans-Latin.woff2');
+    assert.strictEqual(fontRes.status, 200);
+    const logoRes = await reqHttp('GET', '/assets/logo-app.png');
+    assert.strictEqual(logoRes.status, 200);
     console.log('[PASS] Flexible RKAS Triwulan parser, Per-file Clear, Dashboard-only header & Grouped Cetak verified');
   } finally {
     srv2.close();
