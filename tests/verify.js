@@ -542,6 +542,23 @@ async function runTests() {
       }
     }
 
+    const exporterMod = require('../lib/excel-exporter');
+    const expPayloadCheck = exporterMod.buildExportPayload({
+      ...opsBundle,
+      persediaan: [
+        { id: 1, no_urut: 1, tgl_kwitansi: '2026-08-13', tgl_nota: '2026-08-13', kode_kegiatan: '07.05.01', kode_rekening: '5.1.02.01.01.0027', no_bukti: 'BPU196', uraian: 'Materai 10000', vol: 5, satuan: 'buah', harga_satuan: 12000, keterangan: 'Ket Pers Test' }
+      ],
+      modal: [
+        { id: 1, target_sheet: 'KIB B KAPITALISASI', tgl: '2026-08-14', kode_kegiatan: '05.08.01', kode_rekening: '5.2.02.05.02.0001', no_bukti: 'BPU200', uraian: 'Meja Siswa', vol: 1, harga_satuan: 1200000, jumlah_nota: 2400000, keterangan: 'BPU200 (2 unit, unit ke-1)', jenis: 'Meja Kerja Kayu', kode_aset: '1.3.2.05.02.01.002' },
+        { id: 2, target_sheet: 'KIB B KAPITALISASI', tgl: '2026-08-14', kode_kegiatan: '05.08.01', kode_rekening: '5.2.02.05.02.0001', no_bukti: 'BPU200', uraian: 'Meja Siswa', vol: 1, harga_satuan: 1200000, jumlah_nota: null, keterangan: 'BPU200 (2 unit, unit ke-2)', jenis: 'Meja Kerja Kayu', kode_aset: '1.3.2.05.02.01.002' }
+      ]
+    });
+    assert.strictEqual(expPayloadCheck.persRows[0].no_bukti, 'BPU196/07.05.01./THP II/2026');
+    assert.strictEqual(expPayloadCheck.persRows[0].keterangan, 'Ket Pers Test');
+    assert.strictEqual(expPayloadCheck.kib['KIB B KAPITALISASI'][0].no_bukti, 'BPU200/05.08.01./THP II/2026');
+    assert.strictEqual(expPayloadCheck.kib['KIB B KAPITALISASI'][0].keterangan, 'Kwitansi');
+    assert.strictEqual(expPayloadCheck.kib['KIB B KAPITALISASI'][1].keterangan, 'Nota');
+
     if (h2.excelCom) {
       const expRes = await reqHttp('POST', '/api/export-template', opsBundle);
       assert.strictEqual(expRes.status, 200, expRes.buf.toString('utf8'));
@@ -554,6 +571,17 @@ async function runTests() {
       const dlRes = await reqHttp('GET', expJson.downloadUrl);
       assert.strictEqual(dlRes.status, 200);
       assert.ok(dlRes.buf.length > 1000000);
+      const XLSXNode = require('xlsx');
+      const outWb = XLSXNode.readFile(expJson.outXlsx);
+      assert.ok(String(outWb.Sheets['KIB B KAPITALISASI']?.J14?.v || '').includes('/THP '), 'KIB B Excel No. Bukti should use long format');
+      assert.strictEqual(outWb.Sheets['KIB B KAPITALISASI']?.X14?.v, 'Kwitansi');
+      const psExeH = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+      const { execFileSync: execSyncH } = require('node:child_process');
+      const badLinks = execSyncH(psExeH, [
+        '-NoProfile', '-Command',
+        `Add-Type -AssemblyName System.IO.Compression.FileSystem; $z=[System.IO.Compression.ZipFile]::OpenRead('${expJson.outXlsx.replace(/'/g, "''")}'); $bad=@(); foreach($e in $z.Entries){if($e.FullName -match 'drawing.*\\.rels$'){ $sr=New-Object System.IO.StreamReader($e.Open()); $t=$sr.ReadToEnd(); $sr.Close(); if($t -match "FORM-7'?!|FORM-8'?!|Print_Area|Print_Titles"){ $bad+=$e.FullName } }}; $z.Dispose(); Write-Output ($bad -join ',')`
+      ], { encoding: 'utf8', windowsHide: true }).trim();
+      assert.strictEqual(badLinks, '', `Exported workbook still has broken drawing links: ${badLinks}`);
       try { fs.unlinkSync(expJson.outXlsx); } catch {}
     }
     console.log('[PASS] Conditional Pemeliharaan/Non-Persediaan/Perjadin + Official Excel Template COM export & download verified');
@@ -586,7 +614,15 @@ async function runTests() {
     const appJsSrc = fs.readFileSync(path.join(ROOT, 'public/js/app.js'), 'utf8');
     new vm.Script(appJsSrc, { filename: 'public/js/app.js' });
     assert.ok(appJsSrc.includes('data-clear-file'), 'Missing per-file clear handler in app.js');
-    console.log('[PASS] Flexible RKAS Triwulan parser & Per-file Clear buttons verified');
+
+    const printMenuSrc = fs.readFileSync(path.join(ROOT, 'public/js/print-menu.js'), 'utf8');
+    new vm.Script(printMenuSrc, { filename: 'public/js/print-menu.js' });
+    const dashIdx = htmlRaw.indexOf('id="tab-dashboard"');
+    const topbarIdx = htmlRaw.indexOf('class="topbar');
+    const kpiIdx = htmlRaw.indexOf('class="kpi-grid');
+    assert.ok(dashIdx > 0 && topbarIdx > dashIdx && kpiIdx > dashIdx, 'Topbar & KPI grid should live inside #tab-dashboard');
+    assert.ok(htmlRaw.includes('id="cetakCatTabs"') && htmlRaw.includes('id="cetakQuickJump"'), 'Missing grouped Cetak controls');
+    console.log('[PASS] Flexible RKAS Triwulan parser, Per-file Clear, Dashboard-only header & Grouped Cetak verified');
   } finally {
     srv2.close();
   }

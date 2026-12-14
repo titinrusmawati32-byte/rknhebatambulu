@@ -114,7 +114,7 @@ try {
         $pEnd = 13 + $nP - 1
         $arrP_DEF = New-Object 'object[,]' $nP, 3
         $arrP_IN  = New-Object 'object[,]' $nP, 6
-        $arrP_PQ  = New-Object 'object[,]' $nP, 2
+        $arrP_PQR = New-Object 'object[,]' $nP, 3
         $arrP_SU  = New-Object 'object[,]' $nP, 3
 
         for ($i = 0; $i -lt $nP; $i++) {
@@ -153,8 +153,9 @@ try {
             $arrP_IN[$i, 4] = [string]$p.satuan
             $arrP_IN[$i, 5] = [double]$p.harga_satuan
 
-            $arrP_PQ[$i, 0] = if ($null -ne $p.jumlah_nota) { [double]$p.jumlah_nota } else { $null }
-            $arrP_PQ[$i, 1] = 0
+            $arrP_PQR[$i, 0] = if ($null -ne $p.jumlah_nota) { [double]$p.jumlah_nota } else { $null }
+            $arrP_PQR[$i, 1] = 0
+            $arrP_PQR[$i, 2] = [string]$p.keterangan
 
             $arrP_SU[$i, 0] = [string]$p.jenis_barang
             $arrP_SU[$i, 1] = $null
@@ -164,8 +165,10 @@ try {
         $wsFR.Range("B11:B$frEnd").NumberFormat = "dd/mm/yyyy"
         $wsFR.Range("C11:C$frEnd").NumberFormat = "@"
         $wsFR.Range("F11:F$frEnd").NumberFormat = "dd/mm/yyyy"
+        $wsFR.Range("G11:G$frEnd").NumberFormat = "@"
         $wsFR.Range("P11:P$frEnd").NumberFormat = "@"
         $wsFR.Range("R11:R$frEnd").NumberFormat = "@"
+        if ($wsFR.Columns.Item("G").ColumnWidth -lt 30) { $wsFR.Columns.Item("G").ColumnWidth = 30 }
         Set-BulkValues $wsFR 11 1  $arrFR_ABC
         Set-BulkValues $wsFR 11 6  $arrFR_FK
         Set-BulkValues $wsFR 11 13 $arrFR_MR
@@ -180,12 +183,14 @@ try {
 
         $wsPers.Range("F13:F$pEnd").NumberFormat = "@"
         $wsPers.Range("I13:I$pEnd").NumberFormat = "dd/mm/yyyy"
+        $wsPers.Range("J13:J$pEnd").NumberFormat = "@"
+        if ($wsPers.Columns.Item("J").ColumnWidth -lt 30) { $wsPers.Columns.Item("J").ColumnWidth = 30 }
         $wsPers.Range("A13:A$pEnd").Formula = "=kode_lembaga"
         $wsPers.Range("B13:B$pEnd").Formula = "=namalembaga"
         $wsPers.Range("C13:C$pEnd").Formula = "=TRIWULAN_KE"
         Set-BulkValues $wsPers 13 4  $arrP_DEF
         Set-BulkValues $wsPers 13 9  $arrP_IN
-        Set-BulkValues $wsPers 13 16 $arrP_PQ
+        Set-BulkValues $wsPers 13 16 $arrP_PQR
         Set-BulkValues $wsPers 13 19 $arrP_SU
         $wsPers.Range("G13:G$pEnd").Formula = "=IFERROR(VLOOKUP(F13,'Kode Rekening Belanja'!`$A`$8:`$C`$238,2,FALSE),`"`")"
         $wsPers.Range("H13:H$pEnd").Formula = "=IFERROR(VLOOKUP(F13,'Kode Rekening Belanja'!`$A`$8:`$C`$238,3,FALSE),`"`")"
@@ -238,6 +243,8 @@ try {
 
         $ws.Range("F13:F$endR").NumberFormat = "@"
         $ws.Range("I13:I$endR").NumberFormat = "dd/mm/yyyy"
+        $ws.Range("J13:J$endR").NumberFormat = "@"
+        if ($ws.Columns.Item("J").ColumnWidth -lt 30) { $ws.Columns.Item("J").ColumnWidth = 30 }
         $ws.Range("A13:A$endR").Formula = "=kode_lembaga"
         $ws.Range("B13:B$endR").Formula = "=namalembaga"
         $ws.Range("C13:C$endR").Formula = "=TRIWULAN_KE"
@@ -279,6 +286,8 @@ try {
         }
         $wsJasa.Range("F13:F$jEnd").NumberFormat = "@"
         $wsJasa.Range("I13:I$jEnd").NumberFormat = "dd/mm/yyyy"
+        $wsJasa.Range("J13:J$jEnd").NumberFormat = "@"
+        if ($wsJasa.Columns.Item("J").ColumnWidth -lt 30) { $wsJasa.Columns.Item("J").ColumnWidth = 30 }
         $wsJasa.Range("A13:A$jEnd").Formula = "=kode_lembaga"
         $wsJasa.Range("B13:B$jEnd").Formula = "=namalembaga"
         $wsJasa.Range("C13:C$jEnd").Formula = "=TRIWULAN_KE"
@@ -333,7 +342,9 @@ try {
         }
         $ws.Range("F14:F$endR").NumberFormat = "@"
         $ws.Range("I14:I$endR").NumberFormat = "dd/mm/yyyy"
+        $ws.Range("J14:J$endR").NumberFormat = "@"
         $ws.Range("P14:P$endR").NumberFormat = "@"
+        if ($ws.Columns.Item("J").ColumnWidth -lt 30) { $ws.Columns.Item("J").ColumnWidth = 30 }
         $ws.Range("A14:A$endR").Formula = "=kode_lembaga"
         $ws.Range("B14:B$endR").Formula = "=namalembaga"
         $ws.Range("C14:C$endR").Formula = "=TRIWULAN_KE"
@@ -389,6 +400,8 @@ try {
         }
         $ws.Range("F14:F$endR").NumberFormat = "@"
         $ws.Range("I14:I$endR").NumberFormat = "dd/mm/yyyy"
+        $ws.Range("J14:J$endR").NumberFormat = "@"
+        if ($ws.Columns.Item("J").ColumnWidth -lt 30) { $ws.Columns.Item("J").ColumnWidth = 30 }
         $ws.Range("A14:A$endR").Formula = "=kode_lembaga"
         $ws.Range("B14:B$endR").Formula = "=namalembaga"
         $ws.Range("C14:C$endR").Formula = "=TRIWULAN_KE"
@@ -631,6 +644,77 @@ try {
 
     $excel.Calculation = -4105 # xlCalculationAutomatic
     $excel.Calculate()
+
+    # Fallback static Kode Barang only if VLOOKUP returned empty while app has kode_barang / kode_aset
+    if ($nP -gt 0) {
+        for ($i = 0; $i -lt $nP; $i++) {
+            $kb = [string]$pRows[$i].kode_barang
+            if ($kb) {
+                $rNum = 13 + $i
+                if ([string]::IsNullOrWhiteSpace([string]$wsPers.Range("T$rNum").Value2)) {
+                    $wsPers.Range("T$rNum").NumberFormat = "@"
+                    $wsPers.Range("T$rNum").Value2 = $kb
+                }
+            }
+        }
+    }
+    foreach ($kibCfg in @(
+        @{ Sheet = "KIB B KAPITALISASI"; Items = $payload.kib.'KIB B KAPITALISASI'; Col = "Z" },
+        @{ Sheet = "KIB B TIDAK KAPITALISASI"; Items = $payload.kib.'KIB B TIDAK KAPITALISASI'; Col = "Z" },
+        @{ Sheet = "KIB E KAPITALISASI"; Items = $payload.kib.'KIB E KAPITALISASI'; Col = "Y" },
+        @{ Sheet = "KIB E TIDAK KAPITALISASI"; Items = $payload.kib.'KIB E TIDAK KAPITALISASI'; Col = "Y" }
+    )) {
+        $kItems = $kibCfg.Items
+        if ($kItems -and $kItems.Count -gt 0) {
+            $wsK = $wb.Worksheets.Item($kibCfg.Sheet)
+            $colL = $kibCfg.Col
+            for ($i = 0; $i -lt $kItems.Count; $i++) {
+                $ka = [string]$kItems[$i].kode_aset
+                if ($ka) {
+                    $rNum = 14 + $i
+                    if ([string]::IsNullOrWhiteSpace([string]$wsK.Range("$colL$rNum").Value2)) {
+                        $wsK.Range("$colL$rNum").NumberFormat = "@"
+                        $wsK.Range("$colL$rNum").Value2 = $ka
+                    }
+                }
+            }
+        }
+    }
+
+    # 9. Repair broken shape & cell hyperlinks (e.g. FORM-7 -> FORM-7 1 TH, Print_Area/Print_Titles -> A1, FORM 4 -> FORM-4)
+    function Repair-SubAddress($sub, $shapeText) {
+        $s = [string]$sub
+        if ($shapeText -match '^\s*FORM\s*4\s*$') { return "'FORM-4'!A1" }
+        if ([string]::IsNullOrWhiteSpace($s)) { return $s }
+        $s = $s -replace "'?FORM-7'?!", "'FORM-7 1 TH'!"
+        $s = $s -replace "'?FORM-8'?!", "'FORM-8 1 TH'!"
+        $s = $s -replace "!(Print_Area|Print_Titles)$", "!A1"
+        return $s
+    }
+    foreach ($wsAny in $wb.Worksheets) {
+        foreach ($sh in $wsAny.Shapes) {
+            try {
+                $hl = $sh.Hyperlink
+                $oldSub = [string]$hl.SubAddress
+                $txt = ""
+                try { $txt = ($sh.TextFrame2.TextRange.Text -replace '\s+', ' ').Trim() } catch { try { $txt = ($sh.TextFrame.Characters().Text -replace '\s+', ' ').Trim() } catch {} }
+                $newSub = Repair-SubAddress $oldSub $txt
+                if ($newSub -and $newSub -ne $oldSub) {
+                    $hl.SubAddress = $newSub
+                }
+            } catch {}
+        }
+        foreach ($chl in $wsAny.Hyperlinks) {
+            try {
+                $oldSub = [string]$chl.SubAddress
+                $newSub = Repair-SubAddress $oldSub ""
+                if ($newSub -and $newSub -ne $oldSub) {
+                    $chl.SubAddress = $newSub
+                }
+            } catch {}
+        }
+    }
+
     $wb.Save()
     Write-Host "EXPORT_OK:$OutXlsx"
 }

@@ -463,20 +463,93 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 .cetak-controls {
   display: flex;
   flex-direction: column;
+  gap: 12px;
+}
+
+.cetak-cat-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cetak-cat-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cetak-cat-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(34, 10, 26, 0.65);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cetak-cat-tab:hover {
+  border-color: var(--peach);
+  color: #fff;
+}
+
+.cetak-cat-tab.active {
+  background: linear-gradient(135deg, var(--peach), var(--coral));
+  border-color: transparent;
+  color: var(--plum-deep);
+  box-shadow: 0 4px 14px rgba(220, 88, 109, 0.35);
+}
+
+.cat-count {
+  font-size: 10.5px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+  color: inherit;
+}
+
+.cetak-quick-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.cetak-quick-jump select {
+  background: rgba(34, 10, 26, 0.85);
+  color: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  max-width: 240px;
 }
 
 .format-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 7px;
 }
 
 .format-tab {
-  padding: 7px 11px;
-  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
   border: 1px solid var(--border);
-  background: rgba(58, 19, 46, 0.65);
+  background: rgba(34, 10, 26, 0.52);
   color: var(--cream);
   font-size: 12.5px;
   font-weight: 600;
@@ -484,16 +557,32 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
   transition: all 0.15s ease;
 }
 
-.format-tab:hover {
-  border-color: var(--peach);
+.format-code-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(220, 88, 109, 0.35);
   color: var(--peach);
 }
 
+.format-tab:hover {
+  border-color: var(--peach);
+  background: rgba(133, 46, 78, 0.45);
+  color: #fff;
+}
+
 .format-tab.active {
-  background: linear-gradient(90deg, var(--coral), var(--salmon));
-  border-color: transparent;
-  color: var(--plum-deep);
+  background: rgba(255, 187, 148, 0.18);
+  border-color: var(--peach);
+  color: var(--peach);
+  box-shadow: inset 0 0 0 1px rgba(255, 187, 148, 0.35);
   font-weight: 700;
+}
+
+.format-tab.active .format-code-badge {
+  background: var(--peach);
+  color: var(--plum-deep);
 }
 
 .cetak-toolbar {

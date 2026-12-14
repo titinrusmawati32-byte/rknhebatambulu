@@ -131,51 +131,51 @@
     </aside>
 
     <main class="main-area">
-      <header class="topbar">
-        <div>
-          <h1 id="activeSchoolName" class="page-title">—</h1>
-          <div id="activeSchoolMeta" class="page-subtitle">—</div>
-        </div>
-        <div class="topbar-actions">
-          <div id="stageSwitcherBar" class="stage-switcher-bar">
-            <button type="button" id="btnStageThp1" class="btn-stage active">Tahap 1 (Jan–Jun)</button>
-            <button type="button" id="btnStageThp2" class="btn-stage">+ Create Tahap 2 (Jul–Des)</button>
-          </div>
-          <div id="rekonStatusBadge" class="status-pill neutral">Siap</div>
-          <button id="btnRunReconcileTop" class="btn btn-secondary">Rekon Otomatis</button>
-          <button id="btnExportExcelCom" class="btn btn-primary" title="Isi otomatis TEMPLATE_REKON_BOSP.xlsx resmi via Excel Desktop (COM) & unduh">Export Template Resmi LPJ (.xlsx)</button>
-          <button id="btnExportExcelBrowser" class="btn btn-secondary" title="Export ringkasan Excel langsung di browser">Export Ringkas Browser (.xlsx)</button>
-        </div>
-      </header>
-
-      <div id="stageStatusBanner" class="stage-banner no-print"></div>
-
-      <!-- KPI Strip -->
-      <section class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-label">Total Belanja Rekon</div>
-          <div id="kpiGrand" class="kpi-val">Rp 0</div>
-          <div id="kpiBkuNote" class="kpi-sub">—</div>
-        </div>
-        <div class="kpi-card accent-emerald">
-          <div class="kpi-label">Persediaan (5.1.02.01)</div>
-          <div id="kpiPers" class="kpi-val">Rp 0</div>
-          <div id="kpiPersSub" class="kpi-sub">0 baris</div>
-        </div>
-        <div class="kpi-card accent-indigo">
-          <div class="kpi-label">Jasa / Sewa / Kursus</div>
-          <div id="kpiJasa" class="kpi-val">Rp 0</div>
-          <div id="kpiJasaSub" class="kpi-sub">0 baris</div>
-        </div>
-        <div class="kpi-card accent-amber">
-          <div class="kpi-label">Modal KIB B &amp; KIB E</div>
-          <div id="kpiModal" class="kpi-val">Rp 0</div>
-          <div id="kpiModalSub" class="kpi-sub">0 unit</div>
-        </div>
-      </section>
-
       <!-- TAB 1: DASHBOARD & OTOMATISASI -->
       <section id="tab-dashboard" class="tab-panel active">
+        <header class="topbar no-print">
+          <div>
+            <h1 id="activeSchoolName" class="page-title">—</h1>
+            <div id="activeSchoolMeta" class="page-subtitle">—</div>
+          </div>
+          <div class="topbar-actions">
+            <div id="stageSwitcherBar" class="stage-switcher-bar">
+              <button type="button" id="btnStageThp1" class="btn-stage active">Tahap 1 (Jan–Jun)</button>
+              <button type="button" id="btnStageThp2" class="btn-stage">+ Create Tahap 2 (Jul–Des)</button>
+            </div>
+            <div id="rekonStatusBadge" class="status-pill neutral">Siap</div>
+            <button id="btnRunReconcileTop" class="btn btn-secondary">Rekon Otomatis</button>
+            <button id="btnExportExcelCom" class="btn btn-primary" title="Isi otomatis TEMPLATE_REKON_BOSP.xlsx resmi via Excel Desktop (COM) & unduh">Export Template Resmi LPJ (.xlsx)</button>
+            <button id="btnExportExcelBrowser" class="btn btn-secondary" title="Export ringkasan Excel langsung di browser">Export Ringkas Browser (.xlsx)</button>
+          </div>
+        </header>
+
+        <div id="stageStatusBanner" class="stage-banner no-print"></div>
+
+        <!-- KPI Strip -->
+        <section class="kpi-grid no-print">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Belanja Rekon</div>
+            <div id="kpiGrand" class="kpi-val">Rp 0</div>
+            <div id="kpiBkuNote" class="kpi-sub">—</div>
+          </div>
+          <div class="kpi-card accent-emerald">
+            <div class="kpi-label">Persediaan (5.1.02.01)</div>
+            <div id="kpiPers" class="kpi-val">Rp 0</div>
+            <div id="kpiPersSub" class="kpi-sub">0 baris</div>
+          </div>
+          <div class="kpi-card accent-indigo">
+            <div class="kpi-label">Jasa / Sewa / Kursus</div>
+            <div id="kpiJasa" class="kpi-val">Rp 0</div>
+            <div id="kpiJasaSub" class="kpi-sub">0 baris</div>
+          </div>
+          <div class="kpi-card accent-amber">
+            <div class="kpi-label">Modal KIB B &amp; KIB E</div>
+            <div id="kpiModal" class="kpi-val">Rp 0</div>
+            <div id="kpiModalSub" class="kpi-sub">0 unit</div>
+          </div>
+        </section>
+
         <div class="card">
           <div class="card-header">
             <div>
@@ -641,6 +641,13 @@
       <!-- TAB 6: MENU CETAK FORMAT 1 - 8 & KARTU BARANG -->
       <section id="tab-cetak" class="tab-panel">
         <div class="card cetak-controls no-print">
+          <div class="cetak-cat-row">
+            <div id="cetakCatTabs" class="cetak-cat-tabs"></div>
+            <label class="cetak-quick-jump">
+              <span>Lompat Cepat</span>
+              <select id="cetakQuickJump"></select>
+            </label>
+          </div>
           <div id="cetakFormatTabs" class="format-tabs"></div>
           <div class="cetak-toolbar">
             <div class="cetak-filter-group">
