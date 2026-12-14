@@ -1009,9 +1009,14 @@
       try {
         const buf = await f.arrayBuffer();
         const parsed = Reconciler.parseRkasBuffer(buf, f.name);
-        persistBundle({ ...state.bundle, rkas: parsed.rkasItems });
-        document.getElementById('statusRkas').textContent = `✓ ${parsed.rkasItems.length} baris RKAS`;
-        toast(`RKAS dimuat: ${parsed.rkasItems.length} baris`, 'success');
+        if (!parsed.rkasItems || parsed.rkasItems.length === 0) {
+          document.getElementById('statusRkas').textContent = '⚠ 0 baris RKAS terbaca';
+          toast('Tidak ditemukan baris kode rekening belanja (5.x...) di file RKAS ini. Pastikan format Excel/CSV RKAS benar.', 'error');
+        } else {
+          persistBundle({ ...state.bundle, rkas: parsed.rkasItems });
+          document.getElementById('statusRkas').textContent = `✓ ${parsed.rkasItems.length} baris RKAS`;
+          toast(`RKAS dimuat: ${parsed.rkasItems.length} baris`, 'success');
+        }
       } catch (err) {
         toast(err.message, 'error');
       }

@@ -67,7 +67,26 @@ window.BrowserReconciler = (function () {
     return `Bulan : ${mStart} - ${mEnd} ${last[0]}`;
   }
 
-  function parseFullCsv(text) {
+  function detectCsvDelimiter(text) {
+    const sample = String(text || '').split(/\r?\n/).slice(0, 10).join('\n');
+    let commas = 0, semis = 0, tabs = 0, inQ = false;
+    for (let i = 0; i < sample.length; i++) {
+      const ch = sample[i];
+      if (ch === '"') inQ = !inQ;
+      else if (!inQ) {
+        if (ch === ',') commas++;
+        else if (ch === ';') semis++;
+        else if (ch === '\t') tabs++;
+      }
+    }
+    if (tabs > commas && tabs >= semis) return '\t';
+    if (semis > commas) return ';';
+    return ',';
+  }
+
+  function parseFullCsv(rawText) {
+    const text = String(rawText || '').replace(/^\uFEFF/, '');
+    const delim = detectCsvDelimiter(text);
     const rows = [];
     let row = [];
     let cur = '';
@@ -77,7 +96,7 @@ window.BrowserReconciler = (function () {
       if (ch === '"') {
         if (inQ && text[i + 1] === '"') { cur += '"'; i++; }
         else inQ = !inQ;
-      } else if (ch === ',' && !inQ) {
+      } else if (ch === delim && !inQ) {
         row.push(cur); cur = '';
       } else if ((ch === '\r' || ch === '\n') && !inQ) {
         if (ch === '\r' && text[i + 1] === '\n') i++;
@@ -94,19 +113,27 @@ window.BrowserReconciler = (function () {
     const bytes = new Uint8Array(arrayBuffer);
     const isZip = bytes.length >= 2 && bytes[0] === 0x50 && bytes[1] === 0x4b;
     const isOle = bytes.length >= 2 && bytes[0] === 0xd0 && bytes[1] === 0xcf;
-    if (!isZip && !isOle && /\.csv$/i.test(filename || '')) {
-      const text = new TextDecoder('utf-8').decode(bytes);
-      return [{ name: 'CSV', rows: parseFullCsv(text) }];
+    const headText = new TextDecoder('utf-8').decode(bytes.slice(0, 512)).trim().toLowerCase();
+    const looksLikeMarkupExcel = /^(<\?xml|<!doctype|<html|<table|<workbook|<ss:workbook)/i.test(headText)
+      || /<(table|workbook|worksheet|ss:workbook)\b/i.test(headText);
+    const isExcelExt = /\.(xlsx|xlsm|xlsb|xls|ods)$/i.test(filename || '');
+
+    if (isZip || isOle || looksLikeMarkupExcel || isExcelExt) {
+      try {
+        const wb = window.XLSX.read(bytes, { type: 'array', cellDates: false });
+        if (wb && Array.isArray(wb.SheetNames) && wb.SheetNames.length > 0) {
+          const sheets = wb.SheetNames.map((name) => ({
+            name,
+            rows: window.XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: '' })
+          }));
+          if (sheets.some((s) => s.rows && s.rows.length > 0)) return sheets;
+        }
+      } catch (_err) {
+        if (isZip || isOle) throw _err;
+      }
     }
-    if (!isZip && !isOle) {
-      const text = new TextDecoder('utf-8').decode(bytes);
-      return [{ name: 'CSV', rows: parseFullCsv(text) }];
-    }
-    const wb = window.XLSX.read(bytes, { type: 'array', cellDates: false });
-    return wb.SheetNames.map((name) => ({
-      name,
-      rows: window.XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: '' })
-    }));
+    const text = new TextDecoder('utf-8').decode(bytes);
+    return [{ name: 'CSV', rows: parseFullCsv(text) }];
   }
 
   function inferKobarLancar(uraian, kodeRek, kobarLancar) {
@@ -116,35 +143,62 @@ window.BrowserReconciler = (function () {
       return f ? { jenis_barang: f.nama, kode_barang: f.kode } : null;
     };
     if (/MATERAI/.test(u)) return findByCode('1.1.7.1.3.4.1');
+    if (/TINTA\s*(STEMPEL|TULIS|BAK)/.test(u)) return findByCode('1.1.7.1.3.1.2');
+    if (/TINTA\s*CETAK/.test(u)) return findByCode('1.1.7.1.3.3.2');
     if (/TINTA|TONER|CARTRIDGE/.test(u)) return findByCode('1.1.7.1.3.6.4');
+    if (/FLASH\s*DISK|FLASHDISK|USB/.test(u)) return findByCode('1.1.7.1.3.6.6');
+    if (/MOUSE/.test(u)) return findByCode('1.1.7.1.3.6.10');
     if (/HVS/.test(u)) return findByCode('1.1.7.1.3.2.1');
+    if (/KERTAS\s*COVER/.test(u)) return findByCode('1.1.7.1.3.2.3');
+    if (/KOP\s*SURAT/.test(u)) return findByCode('1.1.7.1.3.2.5');
     if (/BUFFALO|MANILA|KERTAS|FOLIO BERGARIS/.test(u)) return findByCode('1.1.7.1.3.2.2');
     if (/AMPLOP/.test(u)) return findByCode('1.1.7.1.3.2.4');
     if (/BUKU TULIS|BUKU GAMBAR|BUKU KAS/.test(u)) return findByCode('1.1.7.1.3.1.5');
     if (/MAP|SNEL|SNELL|ORDNER|STOPMAP/.test(u)) return findByCode('1.1.7.1.3.1.6');
     if (/CUTTER/.test(u)) return findByCode('1.1.7.1.3.1.8');
-    if (/LAKBAN|PLAKBAN|LEM|PEREKAT/.test(u)) return findByCode('1.1.7.1.3.1.10');
+    if (/LAKBAN|PLAKBAN|LEM|PEREKAT|SOLASI|ISOLASI/.test(u)) return findByCode('1.1.7.1.3.1.10');
     if (/PENGGARIS/.test(u)) return findByCode('1.1.7.1.3.1.7');
     if (/PENGHAPUS|TIPE[- ]?X|KOREKTOR/.test(u)) return findByCode('1.1.7.1.3.1.4');
-    if (/ISI STAPLES/.test(u)) return findByCode('1.1.7.1.3.1.13');
-    if (/STAPLER/.test(u)) return findByCode('1.1.7.1.3.1.12');
-    if (/KLIP|CLIP/.test(u)) return findByCode('1.1.7.1.3.1.3');
-    if (/SPIDOL|BALLPOINT|BOLPOINT|BULPEN|PENSIL/.test(u)) return findByCode('1.1.7.1.3.1.1');
+    if (/ISI STAPLES|ISI HECHTER/.test(u)) return findByCode('1.1.7.1.3.1.13');
+    if (/STAPLER|HECHTER/.test(u)) return findByCode('1.1.7.1.3.1.12');
+    if (/KLIP|CLIP|PENJEPIT/.test(u)) return findByCode('1.1.7.1.3.1.3');
+    if (/SPIDOL|BALLPOINT|BOLPOINT|BULPEN|PULPEN|PENSIL/.test(u)) return findByCode('1.1.7.1.3.1.1');
     if (/FOTOCOPY|FOTO COPY|CETAK|BANNER|SAMPUL|BROSUR|PIAGAM|IJAZAH|SPANDUK/.test(u)) return findByCode('1.1.7.1.3.1.14');
     if (/BOLA SEPAK|BOLA KAKI/.test(u)) return findByCode('1.1.7.1.3.11.5');
     if (/BOLA BASKET/.test(u)) return findByCode('1.1.7.1.3.11.6');
     if (/BOLA VOLLY|BOLA VOLI/.test(u)) return findByCode('1.1.7.1.3.11.7');
     if (/SHUTTLECOCK|BULU TANGKIS/.test(u)) return findByCode('1.1.7.1.3.11.8');
-    if (/RAKET|CATUR|PINGPONG|PIMPONG|MATRAS|NET |TROPY|PIALA/.test(u)) return findByCode('1.1.7.1.3.11.9');
+    if (/TENIS MEJA|PINGPONG|PIMPONG/.test(u)) return findByCode('1.1.7.1.3.11.4');
+    if (/KOSTUM|SERAGAM OLAH/.test(u)) return findByCode('1.1.7.1.3.11.2');
+    if (/RAKET|CATUR|MATRAS|NET |TROPY|PIALA/.test(u)) return findByCode('1.1.7.1.3.11.9');
     if (/LAMPU|LED/.test(u)) return findByCode('1.1.7.1.3.8.2');
-    if (/VITTING|FITTING|KABEL|STOP KONTAK|SAKLAR/.test(u)) return findByCode('1.1.7.1.3.8.12');
+    if (/KABEL/.test(u)) return findByCode('1.1.7.1.3.8.1');
+    if (/STOP KONTAK/.test(u)) return findByCode('1.1.7.1.3.8.3');
+    if (/SAKLAR/.test(u)) return findByCode('1.1.7.1.3.8.4');
+    if (/BATERAI|BATERE/.test(u)) return findByCode('1.1.7.1.3.8.10');
+    if (/VITTING|FITTING/.test(u)) return findByCode('1.1.7.1.3.8.8');
     if (/SAPU|SIKAT|KEMOCENG/.test(u)) return findByCode('1.1.7.1.3.7.1');
     if (/KAIN LAP|PEL|TISU/.test(u)) return findByCode('1.1.7.1.3.7.2');
-    if (/KESET|TEMPAT SAMPAH|TONG SAMPAH|TIMBA|EMBER/.test(u)) return findByCode('1.1.7.1.3.7.4');
+    if (/EMBER|SLANG|SELANG|GAYUNG/.test(u)) return findByCode('1.1.7.1.3.7.3');
+    if (/KESET|TEMPAT SAMPAH|TONG SAMPAH/.test(u)) return findByCode('1.1.7.1.3.7.4');
+    if (/KUNCI|KRAN|SEMPROTAN|GEMBOK/.test(u)) return findByCode('1.1.7.1.3.7.5');
+    if (/KUAS/.test(u)) return findByCode('1.1.7.1.3.7.13');
     if (/VIXAL|SUNLIGHT|MAMA LEMON|LIFEBOUY|PEMBERSIH|SABUN|DETERJEN|KARBOL/.test(u)) return findByCode('1.1.7.1.3.7.8');
     if (/PENGHARUM|STELLA|STELA/.test(u)) return findByCode('1.1.7.1.3.7.12');
     if (/BETADIN|MINYAK KAYU PUTIH|ALKOHOL|CAIR|SIRUP|SLRUP|OBAT FLU|LOTION/.test(u)) return findByCode('1.1.7.1.4.1.1');
     if (/OBAT|KASA|KAPAS|PERBAN|PLESTER|PARACETAMOL/.test(u)) return findByCode('1.1.7.1.4.1.2');
+    if (/THINNER|MINYAK CAT/.test(u)) return findByCode('1.1.7.1.1.1.21');
+    if (/SEMEN/.test(u)) return findByCode('1.1.7.1.1.1.2');
+    if (/PASIR/.test(u)) return findByCode('1.1.7.1.1.1.4');
+    if (/\bCAT\b/.test(u)) return findByCode('1.1.7.1.1.1.6');
+    if (/ELPIJI|LPG|GAS/.test(u)) return findByCode('1.1.7.1.1.10.2');
+    if (/PIPA|PARALON|PVC/.test(u)) return findByCode('1.1.7.2.2.6.1');
+
+    // Pencocokan langsung nama jenis barang dari tabel Kobar Aset Lancar
+    if (Array.isArray(kobarLancar)) {
+      const direct = kobarLancar.find((x) => x && x.nama && !/^Dst-/i.test(x.nama) && u.includes(String(x.nama).toUpperCase()));
+      if (direct) return { jenis_barang: direct.nama, kode_barang: direct.kode };
+    }
 
     if (kodeRek.endsWith('.0025')) return findByCode('1.1.7.1.3.2.6');
     if (kodeRek.endsWith('.0026')) return findByCode('1.1.7.1.3.1.14');
@@ -238,33 +292,144 @@ window.BrowserReconciler = (function () {
     let bahan = '-';
     let merk = '-';
     if (/KIPAS ANGIN/.test(u)) {
-      kobar = pickTetap('Kipas Angin'); bahan = 'Plastik / Logam';
+      kobar = pickTetap('Kipas Angin', '1.3.2.05.02.04.006'); bahan = 'Plastik / Logam';
       if (/MASPION/.test(u)) merk = 'Maspion';
+    } else if (/\bAC\b|AIR CONDITIONER/.test(u)) {
+      kobar = pickTetap('A.C. Split', '1.3.2.05.02.04.004'); bahan = 'Plastik / Logam / Elektronik';
+    } else if (/LEMARI ES|KULKAS/.test(u)) {
+      kobar = pickTetap('Lemari Es', '1.3.2.05.02.04.001'); bahan = 'Logam / Elektronik';
+    } else if (/DISPENSER/.test(u)) {
+      kobar = pickTetap('Dispenser', '1.3.2.05.02.06.038'); bahan = 'Plastik / Elektronik';
     } else if (/PRINTER/.test(u)) {
-      kobar = pickTetap('Printer'); bahan = 'Plastik / Elektronik';
+      kobar = pickTetap('Printer (Peralatan Personal Komputer)', '1.3.2.10.02.03.003'); bahan = 'Plastik / Elektronik';
       if (/EPSON/.test(u)) merk = 'Epson';
+      else if (/CANON/.test(u)) merk = 'Canon';
+      else if (/BROTHER/.test(u)) merk = 'Brother';
+    } else if (/SCANNER/.test(u)) {
+      kobar = pickTetap('Scanner (Peralatan Personal Komputer)', '1.3.2.10.02.03.004'); bahan = 'Plastik / Elektronik';
     } else if (/LAPTOP|NOTEBOOK/.test(u)) {
-      kobar = pickTetap('Note Book') || pickTetap('Laptop'); bahan = 'Elektronik / Logam';
-    } else if (/KEYBOARD|CASIO/.test(u)) {
-      kobar = pickTetap('Orgen/Electrone'); bahan = 'Plastik / Elektronik';
-      merk = /CTK-700/.test(u) ? 'Casio CTK-700' : 'Casio';
+      kobar = pickTetap('Lap Top', '1.3.2.10.01.02.002'); bahan = 'Elektronik / Logam';
+    } else if (/KOMPUTER|\bPC\b|ALL IN ONE/.test(u)) {
+      kobar = pickTetap('P.C Unit', '1.3.2.10.01.02.001'); bahan = 'Elektronik / Logam';
+    } else if (/MONITOR/.test(u)) {
+      kobar = pickTetap('Monitor', '1.3.2.10.02.03.002'); bahan = 'Plastik / Elektronik';
+    } else if (/\bUPS\b/.test(u)) {
+      kobar = pickTetap('Uninterruptible Power Supply (UPS)', '1.3.2.06.01.01.048'); bahan = 'Logam / Elektronik';
+    } else if (/PROYEKTOR|PROJECTOR|INFOCUS/.test(u)) {
+      if (/LAYAR|SCREEN/.test(u)) kobar = pickTetap('Focusing Screen/Layar LCD Projector', '1.3.2.05.01.05.053');
+      else kobar = pickTetap('LCD Projector/Infocus', '1.3.2.05.01.05.043');
+      bahan = 'Plastik / Elektronik';
+    } else if (/CCTV/.test(u)) {
+      kobar = pickTetap('CCTV - Camera Control Television System', '1.3.2.05.01.05.002'); bahan = 'Plastik / Elektronik';
+    } else if (/KAMERA|CAMERA/.test(u)) {
+      kobar = pickTetap('Camera Digital', '1.3.2.06.01.02.126'); bahan = 'Plastik / Elektronik';
+    } else if (/FOTOCOPY|FOTOKOPI/.test(u)) {
+      kobar = pickTetap('Mesin Fotocopy Folio', '1.3.2.05.01.03.007'); bahan = 'Logam / Elektronik';
+    } else if (/LAMINATING/.test(u)) {
+      kobar = pickTetap('Mesin Laminating', '1.3.2.05.01.05.039'); bahan = 'Logam / Plastik';
+    } else if (/ABSENSI|FINGERPRINT|SIDIK JARI/.test(u)) {
+      kobar = pickTetap('Mesin Absensi', '1.3.2.05.01.05.012'); bahan = 'Plastik / Elektronik';
+    } else if (/PENGHANCUR KERTAS/.test(u)) {
+      kobar = pickTetap('Alat Penghancur Kertas', '1.3.2.05.01.05.010'); bahan = 'Logam / Plastik';
+    } else if (/PEMOTONG KERTAS/.test(u)) {
+      kobar = pickTetap('Alat Pemotong Kertas', '1.3.2.05.01.05.019'); bahan = 'Logam / Kayu';
+    } else if (/POTONG RUMPUT/.test(u)) {
+      kobar = pickTetap('Mesin Pemotong Rumput', '1.3.2.05.02.03.003'); bahan = 'Logam / Plastik';
+    } else if (/VACUUM|PENGHISAP DEBU/.test(u)) {
+      kobar = pickTetap('Mesin Penghisap Debu/Vacuum Cleaner', '1.3.2.05.02.03.001'); bahan = 'Plastik / Elektronik';
+    } else if (/APAR|PEMADAM KEBAKARAN/.test(u)) {
+      kobar = pickTetap('Alat Pemadam/Portable', '1.3.2.05.02.07.001'); bahan = 'Logam / Tabung';
+    } else if (/KEYBOARD|CASIO|ORGEN|ORGAN/.test(u)) {
+      kobar = pickTetap('Orgen/Electrone', '1.3.2.08.03.10.004'); bahan = 'Plastik / Elektronik';
+      if (/CTK-700/.test(u)) merk = 'Casio CTK-700';
+      else if (/CASIO/.test(u)) merk = 'Casio';
+    } else if (/GITAR/.test(u)) {
+      kobar = pickTetap('Gitar Sopanish', '1.3.2.08.03.10.001'); bahan = 'Kayu';
+    } else if (/PIANIKA/.test(u)) {
+      kobar = pickTetap('Pianika', '1.3.2.08.03.10.008'); bahan = 'Plastik';
+    } else if (/ANGKLUNG/.test(u)) {
+      kobar = pickTetap('Angklung', '1.3.2.08.03.10.011'); bahan = 'Bambu';
+    } else if (/GAMELAN/.test(u)) {
+      kobar = pickTetap('Gamelan', '1.3.2.08.03.10.010'); bahan = 'Logam / Kayu';
     } else if (/TV|TELEVISI/.test(u)) {
-      kobar = pickTetap('Televisi') || pickTetap('LED TV'); bahan = 'Plastik / Elektronik';
+      kobar = pickTetap('Televisi', '1.3.2.05.02.06.002'); bahan = 'Plastik / Elektronik';
     } else if (/SOUND|SPEAKER/.test(u)) {
-      kobar = pickTetap('Audio System / Sound System') || pickTetap('ALAT PERAGA PRAKTEK SEKOLAH BIDANG STUDI : KESENIAN Lain-Lain');
-      bahan = 'Plastik / Logam / Elektronik';
+      kobar = pickTetap('Sound System', '1.3.2.05.02.06.008'); bahan = 'Plastik / Logam / Elektronik';
+    } else if (/MICROPHONE|MIC\b/.test(u)) {
+      kobar = /WIRELESS/.test(u)
+        ? pickTetap('Microphone/Wireless MIC', '1.3.2.06.01.01.036')
+        : pickTetap('Microphone', '1.3.2.05.02.06.014');
+      bahan = 'Logam / Plastik';
+    } else if (/AMPLIFIER/.test(u)) {
+      kobar = pickTetap('Amplifier', '1.3.2.05.02.06.005'); bahan = 'Logam / Elektronik';
+    } else if (/FILING CABINET/.test(u)) {
+      kobar = pickTetap('Filing Cabinet Besi', '1.3.2.05.01.04.005'); bahan = 'Besi / Metal';
+    } else if (/LOCKER|LOKER/.test(u)) {
+      kobar = pickTetap('Locker', '1.3.2.05.01.04.015'); bahan = 'Besi / Metal';
+    } else if (/LEMARI BUKU|PERPUSTAKAAN/.test(u)) {
+      kobar = pickTetap('Lemari Buku Untuk Perpustakaan', '1.3.2.05.03.07.006'); bahan = 'Kayu / Metal';
+    } else if (/LEMARI/.test(u)) {
+      kobar = /BESI|METAL/.test(u)
+        ? pickTetap('Lemari Besi/Metal', '1.3.2.05.01.04.001')
+        : pickTetap('Lemari Kayu', '1.3.2.05.01.04.002');
+      bahan = /BESI|METAL/.test(u) ? 'Besi / Metal' : 'Kayu';
+    } else if (/\bRAK\b/.test(u)) {
+      kobar = /BESI|METAL/.test(u)
+        ? pickTetap('Rak Besi', '1.3.2.05.01.04.003')
+        : pickTetap('Rak Kayu', '1.3.2.05.01.04.004');
+      bahan = /BESI|METAL/.test(u) ? 'Besi / Metal' : 'Kayu';
     } else if (/MEJA GURU|MEJA KERJA/.test(u)) {
-      kobar = pickTetap('Meja Kerja Kayu'); bahan = /KAYU/.test(u) ? 'Kayu' : 'Kayu / Metal';
+      kobar = pickTetap('Meja Kerja Kayu', '1.3.2.05.02.01.002'); bahan = /KAYU/.test(u) ? 'Kayu' : 'Kayu / Metal';
+    } else if (/MEJA KOMPUTER/.test(u)) {
+      kobar = pickTetap('Meja Komputer', '1.3.2.05.02.01.039'); bahan = 'Kayu / Metal';
+    } else if (/MEJA RAPAT/.test(u)) {
+      kobar = pickTetap('Meja Rapat', '1.3.2.05.02.01.008'); bahan = 'Kayu';
     } else if (/MEJA KURSI|BANGKU SEKOLAH/.test(u)) {
-      kobar = pickTetap('Bangku Sekolah'); bahan = /METAL|PLYWOOD/.test(u) ? 'Metal dan Plywood' : 'Kayu';
+      kobar = pickTetap('Bangku Sekolah', '1.3.2.05.02.01.034'); bahan = /METAL|PLYWOOD/.test(u) ? 'Metal dan Plywood' : 'Kayu';
     } else if (/MEJA/.test(u)) {
-      kobar = pickTetap('Meja Sekolah'); bahan = 'Kayu';
+      kobar = pickTetap('Meja Sekolah', '1.3.2.05.02.01.023'); bahan = 'Kayu';
+    } else if (/SOFA/.test(u)) {
+      kobar = pickTetap('Sofa', '1.3.2.05.02.01.048'); bahan = 'Busa / Kain / Kayu';
+    } else if (/KURSI LIPAT/.test(u)) {
+      kobar = pickTetap('Kursi Lipat', '1.3.2.05.02.01.036'); bahan = 'Besi / Metal';
+    } else if (/KURSI PUTAR/.test(u)) {
+      kobar = pickTetap('Kursi Putar', '1.3.2.05.02.01.032'); bahan = 'Logam / Busa';
     } else if (/KURSI/.test(u)) {
-      kobar = pickTetap('Kursi Kayu'); bahan = 'Kayu';
-    } else if (/WHITE ?BOARD|PAPAN TULIS/.test(u)) {
-      kobar = pickTetap('White Board'); bahan = 'Multiplek / Aluminium';
+      kobar = /BESI|METAL/.test(u)
+        ? pickTetap('Kursi Besi/Metal', '1.3.2.05.02.01.003')
+        : pickTetap('Kursi Kayu', '1.3.2.05.02.01.004');
+      bahan = /BESI|METAL/.test(u) ? 'Besi / Metal' : 'Kayu';
+    } else if (/WHITE ?BOARD/.test(u)) {
+      kobar = pickTetap('White Board', '1.3.2.05.01.05.005'); bahan = 'Multiplek / Aluminium';
+    } else if (/PAPAN TULIS/.test(u)) {
+      kobar = pickTetap('Papan Tulis', '1.3.2.05.01.05.078'); bahan = 'Multiplek / Kayu';
+    } else if (/PAPAN NAMA/.test(u)) {
+      kobar = pickTetap('Papan Nama Instansi', '1.3.2.05.01.05.076'); bahan = 'Logam / Akrilik';
+    } else if (/PAPAN PENGUMUMAN/.test(u)) {
+      kobar = pickTetap('Papan Pengumuman', '1.3.2.05.01.05.077'); bahan = 'Kayu / Kaca';
+    } else if (/TIANG BENDERA/.test(u)) {
+      kobar = pickTetap('Tiang Bendera', '1.3.2.05.02.06.032'); bahan = 'Besi / Stainless';
+    } else if (/GARUDA/.test(u)) {
+      kobar = pickTetap('Lambang Garuda Pancasila', '1.3.2.05.02.06.028'); bahan = 'Logam / Fiber';
+    } else if (/MATRAS/.test(u)) {
+      kobar = pickTetap('Matras', '1.3.2.19.01.03.003'); bahan = 'Busa / Kulit Sintetis';
+    } else if (/TENIS MEJA/.test(u)) {
+      kobar = pickTetap('Alat Tenis Meja', '1.3.2.19.01.02.001'); bahan = 'Kayu / Logam';
+    } else if (/VOLLEY|VOLI/.test(u)) {
+      kobar = pickTetap('Alat Volley', '1.3.2.19.01.02.002'); bahan = 'Campuran';
+    } else if (/BADMINTON|BULUTANGKIS/.test(u)) {
+      kobar = pickTetap('Alat Badminton', '1.3.2.19.01.02.004'); bahan = 'Logam / Campuran';
+    } else if (/BASKET/.test(u)) {
+      kobar = pickTetap('Alat Basket', '1.3.2.19.01.02.006'); bahan = 'Logam / Campuran';
+    } else if (/GLOBE/.test(u)) {
+      kobar = pickTetap('Globe', '1.3.2.05.01.05.011'); bahan = 'Plastik / Logam';
+    } else if (/PETA\b/.test(u)) {
+      kobar = pickTetap('Peta', '1.3.2.05.01.05.009'); bahan = 'Kertas / Vinyl';
+    } else if (/MIKROSKOP/.test(u)) {
+      kobar = pickTetap('Mikroskop', '1.3.2.08.03.05.055'); bahan = 'Logam / Kaca';
     } else {
-      kobar = pickTetap('ALAT PERAGA PRAKTEK SEKOLAH BIDANG STUDI : KESENIAN Lain-Lain');
+      const matchedTetap = (kobarTetap || []).find((x) => x.nama && x.nama.length > 3 && u.includes(x.nama.toUpperCase()));
+      kobar = matchedTetap || pickTetap('ALAT PERAGA PRAKTEK SEKOLAH BIDANG STUDI : KESENIAN Lain-Lain', '1.3.2.08.03.10.999');
       bahan = 'Logam / Campuran';
     }
 
@@ -413,13 +578,14 @@ window.BrowserReconciler = (function () {
         : (/per\s*bpu/i.test(sheet.name) ? 'PER_BPU'
         : (/bhp/i.test(sheet.name) ? 'BHP_MONTH' : 'BKU'))));
       let hasTglNotaCol = false;
+      let rkasColMap = section === 'RKAS' ? detectRkasColumnMap(rows, 0) : null;
 
       for (let i = 0; i < rows.length; i++) {
         const cols = rows[i];
         const c0 = cleanStr(cols[0]);
         const c1 = cleanStr(cols[1]);
 
-        if (/KERTAS KERJA RENCANA KEGIATAN DAN ANGGARAN SEKOLAH/i.test(c0) || /^B\.\s*BELANJA$/i.test(c0)) { section = 'RKAS'; continue; }
+        if (/KERTAS KERJA RENCANA KEGIATAN DAN ANGGARAN SEKOLAH/i.test(c0) || /^B\.\s*BELANJA$/i.test(c0)) { section = 'RKAS'; rkasColMap = detectRkasColumnMap(rows, i + 1); continue; }
         if (/REKAPITULASI REALISASI BELANJA.*BARANG MODAL/i.test(c0) || /\bBHM\b/i.test(cleanStr(cols[8]))) { section = 'BHM'; continue; }
         if (/REKAPITULASI REALISASI BELANJA DANA BOSP.*PER BPU/i.test(c0)) { section = 'PER_BPU'; hasTglNotaCol = false; continue; }
         if (/REKAPITULASI REALISASI BELANJA DANA BOSP/i.test(c0)) { section = 'BHP_MONTH'; hasTglNotaCol = false; continue; }
@@ -436,16 +602,8 @@ window.BrowserReconciler = (function () {
         }
 
         if (section === 'RKAS') {
-          const kr = normalizeKodeRek(cols[1]);
-          if (!/^5\./.test(kr)) continue;
-          const kode_program = cleanStr(cols[2]);
-          const uraian = cleanStr(cols[3]);
-          const volRaw = String(cols[4] || '').replace(',', '.').replace(/[^\d.]/g, '');
-          const volume = Number(volRaw) || 1;
-          const satuan = cleanStr(cols[5]) || 'unit';
-          const tarif_harga = parseIndoNumber(cols[6]);
-          const jumlah = parseIndoNumber(cols[7]) || Math.round(volume * tarif_harga);
-          rkasItems.push({ id: rkasItems.length + 1, kode_rekening: kr, kode_program, uraian, volume, satuan, tarif_harga, jumlah });
+          const item = parseRkasRow(cols, rkasColMap);
+          if (item) rkasItems.push({ id: rkasItems.length + 1, ...item });
           continue;
         }
 
@@ -576,21 +734,167 @@ window.BrowserReconciler = (function () {
     return { bhmItems, isBhmDoc, meta };
   }
 
+  function normalizeRkasRek(val) {
+    const s = normalizeKodeRek(val);
+    if (!s) return '';
+    if (/^5\.\d+\.\d+/.test(s)) return s;
+    if (/^5\d{11}$/.test(s)) {
+      return `${s[0]}.${s[1]}.${s.slice(2, 4)}.${s.slice(4, 6)}.${s.slice(6, 8)}.${s.slice(8, 12)}`;
+    }
+    if (s.length <= 32) {
+      const m = s.match(/^(5(?:\.\d+){2,5})/);
+      if (m) return m[1];
+    }
+    return '';
+  }
+
+  function detectRkasColumnMap(rows, startRow = 0) {
+    const emptyMap = () => ({ rek: -1, prog: -1, uraian: -1, vol: -1, satuan: -1, harga: -1, jumlah: -1 });
+    const scanLabels = (row, map) => {
+      if (!Array.isArray(row)) return 0;
+      let hits = 0;
+      for (let j = 0; j < row.length; j++) {
+        const lbl = cleanStr(row[j]).toLowerCase();
+        if (!lbl) continue;
+        if (map.rek < 0 && (/kode\s*rek|kode\s*belanja|rekening|\bkorek\b/.test(lbl))) { map.rek = j; hits++; }
+        else if (map.prog < 0 && (/kode\s*(prog|keg|sub)|prog.*keg|^kegiatan$|^kode\s*kegiatan$/.test(lbl))) { map.prog = j; hits++; }
+        else if (map.uraian < 0 && (/uraian|nama\s*(barang|kegiatan)|rincian|komponen/.test(lbl))) { map.uraian = j; hits++; }
+        else if (map.vol < 0 && (/jumlah\s*barang|volume|\bvol\b|kuantitas|\bqty\b/.test(lbl))) { map.vol = j; hits++; }
+        else if (map.harga < 0 && (/harga\s*satuan|tarif|^harga$/.test(lbl))) { map.harga = j; hits++; }
+        else if (map.satuan < 0 && (/^satuan$|\bsatuan\b|\bsat\b/.test(lbl))) { map.satuan = j; hits++; }
+        else if (map.jumlah < 0 && (/jumlah\s*(harga|total|anggaran|biaya)?|^total$|^anggaran$|^nilai$/.test(lbl))) { map.jumlah = j; hits++; }
+      }
+      return hits;
+    };
+    const limit = Math.min(rows.length, startRow + 50);
+    for (let i = startRow; i < limit; i++) {
+      const map = emptyMap();
+      const hits = scanLabels(rows[i], map);
+      if (hits >= 2 && (map.rek >= 0 || map.uraian >= 0)) {
+        if (i + 1 < rows.length) scanLabels(rows[i + 1], map);
+        if (map.rek >= 0) return { headerIdx: i, colMap: map };
+      }
+    }
+    return null;
+  }
+
+  function parseRkasRow(cols, detected) {
+    if (!Array.isArray(cols) || cols.length === 0) return null;
+    const colMap = detected ? detected.colMap : null;
+
+    let rekIdx = -1;
+    let kr = '';
+    if (colMap && colMap.rek >= 0) {
+      const k = normalizeRkasRek(cols[colMap.rek]);
+      if (k) { rekIdx = colMap.rek; kr = k; }
+    }
+    if (!kr) {
+      const k1 = normalizeRkasRek(cols[1]);
+      if (k1) { rekIdx = 1; kr = k1; }
+    }
+    if (!kr) {
+      for (let j = 0; j < cols.length; j++) {
+        const kj = normalizeRkasRek(cols[j]);
+        if (kj) { rekIdx = j; kr = kj; break; }
+      }
+    }
+    if (!kr || rekIdx < 0) return null;
+
+    let kode_program = '';
+    let uraian = '';
+    let volume = 1;
+    let satuan = 'unit';
+    let tarif_harga = 0;
+    let jumlah = 0;
+
+    if (colMap && rekIdx === colMap.rek) {
+      kode_program = colMap.prog >= 0 ? cleanStr(cols[colMap.prog]) : '';
+      if (!kode_program) {
+        const left = rekIdx > 0 ? cleanStr(cols[rekIdx - 1]) : '';
+        const right = rekIdx + 1 < cols.length ? cleanStr(cols[rekIdx + 1]) : '';
+        if (/^\d{1,2}\.\d{2}/.test(left)) kode_program = left;
+        else if (/^\d{1,2}\.\d{2}/.test(right)) kode_program = right;
+      }
+      uraian = colMap.uraian >= 0 ? cleanStr(cols[colMap.uraian]) : '';
+      if (!uraian) {
+        const endSearch = colMap.vol >= 0 ? colMap.vol : Math.min(cols.length, rekIdx + 5);
+        for (let j = Math.max(rekIdx + 1, colMap.uraian >= 0 ? colMap.uraian : rekIdx + 1); j < endSearch; j++) {
+          if (j === colMap.prog) continue;
+          const t = cleanStr(cols[j]);
+          if (t && !/^\d{1,2}\.\d{2}/.test(t) && !/^\d+([.,]\d+)?$/.test(t)) { uraian = t; break; }
+        }
+      }
+      if (colMap.vol >= 0) {
+        const volRaw = String(cols[colMap.vol] || '').replace(',', '.').replace(/[^\d.]/g, '');
+        volume = Number(volRaw) || 1;
+      }
+      satuan = (colMap.satuan >= 0 ? cleanStr(cols[colMap.satuan]) : '') || 'unit';
+      tarif_harga = colMap.harga >= 0 ? parseIndoNumber(cols[colMap.harga]) : 0;
+      jumlah = colMap.jumlah >= 0 ? parseIndoNumber(cols[colMap.jumlah]) : 0;
+    } else if (rekIdx === 1 && cleanStr(cols[3])) {
+      kode_program = cleanStr(cols[2]);
+      uraian = cleanStr(cols[3]);
+      const volRaw = String(cols[4] || '').replace(',', '.').replace(/[^\d.]/g, '');
+      volume = Number(volRaw) || 1;
+      satuan = cleanStr(cols[5]) || 'unit';
+      tarif_harga = parseIndoNumber(cols[6]);
+      jumlah = parseIndoNumber(cols[7]);
+    } else {
+      const left = rekIdx > 0 ? cleanStr(cols[rekIdx - 1]) : '';
+      let cursor = rekIdx + 1;
+      if (/^\d{1,2}\.\d{2}/.test(left)) {
+        kode_program = left;
+      } else if (cursor < cols.length && /^\d{1,2}\.\d{2}/.test(cleanStr(cols[cursor]))) {
+        kode_program = cleanStr(cols[cursor]);
+        cursor++;
+      } else if (cursor + 1 < cols.length && cleanStr(cols[cursor]) && cleanStr(cols[cursor + 1]) && cleanStr(cols[cursor]).length <= 20) {
+        kode_program = cleanStr(cols[cursor]);
+        cursor++;
+      }
+      const nonEmpty = [];
+      for (let j = cursor; j < cols.length; j++) {
+        const s = cleanStr(cols[j]);
+        if (s !== '') nonEmpty.push({ raw: cols[j], str: s });
+      }
+      if (nonEmpty.length > 0) {
+        uraian = nonEmpty[0].str;
+        const nums = [];
+        for (let k = 1; k < nonEmpty.length; k++) {
+          const item = nonEmpty[k];
+          const isNumericCell = typeof item.raw === 'number' || /^[-+]?[\d.,\sRp]+$/i.test(item.str);
+          if (!isNumericCell && satuan === 'unit' && item.str.length <= 24) {
+            satuan = item.str;
+          } else if (isNumericCell) {
+            nums.push(item);
+          }
+        }
+        if (nums.length >= 1) {
+          const vRaw = String(nums[0].raw || '').replace(',', '.').replace(/[^\d.]/g, '');
+          volume = Number(vRaw) || 1;
+        }
+        if (nums.length >= 2) tarif_harga = parseIndoNumber(nums[1].raw);
+        if (nums.length >= 3) jumlah = parseIndoNumber(nums[2].raw);
+      }
+    }
+
+    if (!jumlah && tarif_harga > 0) jumlah = Math.round(volume * tarif_harga);
+    if (!tarif_harga && jumlah > 0 && volume > 0) tarif_harga = Math.round(jumlah / volume);
+    if (/^(uraian|kode rekening)$/i.test(uraian)) return null;
+    if (!uraian && jumlah <= 0 && tarif_harga <= 0) return null;
+
+    return { kode_rekening: kr, kode_program, uraian, volume, satuan, tarif_harga, jumlah };
+  }
+
   function parseRkasBuffer(arrayBuffer, filename) {
     const sheets = readTabularBuffer(arrayBuffer, filename);
     const rkasItems = [];
     for (const sheet of sheets) {
-      for (const c of sheet.rows) {
-        const kr = normalizeKodeRek(c[1]);
-        if (/^5\./.test(kr)) {
-          const kode_program = cleanStr(c[2]);
-          const uraian = cleanStr(c[3]);
-          const volRaw = String(c[4] || '').replace(',', '.').replace(/[^\d.]/g, '');
-          const volume = Number(volRaw) || 1;
-          const satuan = cleanStr(c[5]) || 'unit';
-          const tarif_harga = parseIndoNumber(c[6]);
-          const jumlah = parseIndoNumber(c[7]) || Math.round(volume * tarif_harga);
-          rkasItems.push({ id: rkasItems.length + 1, kode_rekening: kr, kode_program, uraian, volume, satuan, tarif_harga, jumlah });
+      const detected = detectRkasColumnMap(sheet.rows, 0);
+      const startIdx = detected ? detected.headerIdx + 1 : 0;
+      for (let i = startIdx; i < sheet.rows.length; i++) {
+        const item = parseRkasRow(sheet.rows[i], detected);
+        if (item) {
+          rkasItems.push({ id: rkasItems.length + 1, ...item });
         }
       }
     }

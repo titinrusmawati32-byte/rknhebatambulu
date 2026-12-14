@@ -557,6 +557,30 @@ async function runTests() {
       try { fs.unlinkSync(expJson.outXlsx); } catch {}
     }
     console.log('[PASS] Conditional Pemeliharaan/Non-Persediaan/Perjadin + Official Excel Template COM export & download verified');
+
+    // 11. Test flexible RKAS Triwulan parser (shifted columns, 12-digit rek, semicolon CSV, HTML-table .xls)
+    const rkasSemiCsv = Buffer.from([
+      'No;Kode Kegiatan;Kode Rekening;Uraian;Volume;Satuan;Harga Satuan;Jumlah',
+      '1;03.03.01;5.1.02.01.01.0024;Kertas HVS F4;10;rim;55000;550000',
+      '2;05.05.01;510201010027;Materai 10000;5;lembar;12000;60000'
+    ].join('\n'), 'utf8');
+    const pSemi = envB.ctx.BrowserReconciler.parseRkasBuffer(toAb(rkasSemiCsv), 'rkas_tw.csv');
+    assert.strictEqual(pSemi.rkasItems.length, 2);
+    assert.strictEqual(pSemi.rkasItems[0].kode_rekening, '5.1.02.01.01.0024');
+    assert.strictEqual(pSemi.rkasItems[0].jumlah, 550000);
+    assert.strictEqual(pSemi.rkasItems[1].kode_rekening, '5.1.02.01.01.0027');
+    assert.strictEqual(pSemi.rkasItems[1].jumlah, 60000);
+
+    const rkasHtmlXls = Buffer.from(
+      '<html><body><table><tr><th>No</th><th>Kode Program</th><th>Kode Rekening</th><th>Uraian</th><th>Vol</th><th>Satuan</th><th>Tarif Harga</th><th>Jumlah</th></tr>' +
+      '<tr><td>1</td><td>06.07.01</td><td>5.1.02.02.01.0061</td><td>Listrik Prabayar</td><td>6</td><td>bulan</td><td>100000</td><td>600000</td></tr></table></body></html>',
+      'utf8'
+    );
+    const pHtmlXls = envB.ctx.BrowserReconciler.parseRkasBuffer(toAb(rkasHtmlXls), 'rkas_tw.xls');
+    assert.strictEqual(pHtmlXls.rkasItems.length, 1);
+    assert.strictEqual(pHtmlXls.rkasItems[0].kode_rekening, '5.1.02.02.01.0061');
+    assert.strictEqual(pHtmlXls.rkasItems[0].jumlah, 600000);
+    console.log('[PASS] Flexible RKAS Triwulan parser (shifted cols, 12-digit rek, semicolon CSV, HTML .xls) verified');
   } finally {
     srv2.close();
   }
