@@ -1137,12 +1137,11 @@
       }
     });
 
-    document.getElementById('btnExportExcelCom')?.addEventListener('click', async () => {
-      const btnCom = document.getElementById('btnExportExcelCom');
-      const prevText = btnCom ? btnCom.textContent : '';
-      if (btnCom) {
-        btnCom.disabled = true;
-        btnCom.textContent = 'Mengisi Template Resmi...';
+    const runComExcelExport = async (btnEl, loadingLabel, endpoint, formatSuccessMsg) => {
+      const prevText = btnEl ? btnEl.textContent : '';
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = loadingLabel;
       }
       try {
         if (!state.comServerAvailable) {
@@ -1152,7 +1151,7 @@
           throw new Error('Server Excel COM belum aktif. Jalankan BUKA_APLIKASI_REKON.bat (atau npm start), lalu klik tombol ini lagi.');
         }
         const apiBase = getApiBase();
-        const res = await fetch(`${apiBase}/api/export-template`, {
+        const res = await fetch(`${apiBase}${endpoint}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(state.bundle)
@@ -1162,7 +1161,7 @@
         const dlPath = data.downloadUrl || `/api/exports/${encodeURIComponent(data.fileName)}`;
         const fullDlUrl = dlPath.startsWith('http') ? dlPath : `${apiBase}${dlPath}`;
         const dlRes = await fetch(fullDlUrl);
-        if (!dlRes.ok) throw new Error('Template selesai dibuat di server, tetapi gagal mengunduh file.');
+        if (!dlRes.ok) throw new Error('File selesai dibuat di server, tetapi gagal mengunduh.');
         const blob = await dlRes.blob();
         const blobUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -1172,15 +1171,37 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-        toast(`Template LPJ Resmi diunduh: ${data.fileName} (${data.verification.errorCount} error formula)`, 'success');
+        toast(formatSuccessMsg(data), 'success');
       } catch (err) {
         toast(err.message, 'error');
       } finally {
-        if (btnCom) {
-          btnCom.disabled = false;
-          btnCom.textContent = prevText;
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = prevText;
         }
       }
+    };
+
+    document.getElementById('btnExportExcelCom')?.addEventListener('click', () => {
+      runComExcelExport(
+        document.getElementById('btnExportExcelCom'),
+        'Mengisi Template Resmi...',
+        '/api/export-template',
+        (data) => `Template LPJ Resmi diunduh: ${data.fileName} (${data.verification.errorCount} error formula)`
+      );
+    });
+
+    document.getElementById('btnExportRekapAset')?.addEventListener('click', () => {
+      runComExcelExport(
+        document.getElementById('btnExportRekapAset'),
+        'Mengisi Rekap Aset (.xlsb)...',
+        '/api/export-rekap-aset',
+        (data) => {
+          const v = data.verification || {};
+          const klopTxt = v.allMatch ? 'KLOP TRUE semua kategori' : 'Perlu cek selisih di REKAP';
+          return `Rekap Aset (.xlsb) diunduh: ${data.fileName} (Baris ${v.rowNumber || '-'}, ${klopTxt})`;
+        }
+      );
     });
 
     document.getElementById('btnDownloadBackupSide')?.addEventListener('click', triggerBackupDownload);

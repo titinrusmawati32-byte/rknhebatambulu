@@ -584,6 +584,22 @@ async function runTests() {
       assert.strictEqual(badLinks, '', `Exported workbook still has broken drawing links: ${badLinks}`);
       try { fs.unlinkSync(expJson.outXlsx); } catch {}
     }
+    if (h2.rekapAsetCom) {
+      const rekapMod = require('../lib/rekap-aset-exporter');
+      assert.strictEqual(rekapMod.classifyPemeliharaanSheet({ kode_rekening: '5.1.02.03.03.0010' }), 'PEMELIHARAAN GEDUNG');
+      assert.strictEqual(rekapMod.classifyPemeliharaanSheet({ kode_rekening: '5.1.02.03.02.0117' }), 'PEMELIHARAAN MESIN');
+      const rekapRes = await reqHttp('POST', '/api/export-rekap-aset', opsBundle);
+      assert.strictEqual(rekapRes.status, 200, rekapRes.buf.toString('utf8'));
+      const rekapJson = JSON.parse(rekapRes.buf.toString('utf8'));
+      assert.strictEqual(rekapJson.verification.allMatch, true, 'REKAP Verifikasi vs Rincian SUMIFS must all be TRUE');
+      assert.strictEqual(rekapJson.verification.sekolah, 'SDN AMBULU 01');
+      const rekapDl = await reqHttp('GET', rekapJson.downloadUrl);
+      assert.strictEqual(rekapDl.status, 200);
+      assert.ok(rekapDl.buf.length > 1000000);
+      try { fs.unlinkSync(rekapJson.outXlsb); } catch {}
+    }
+
+    assert.ok(htmlRaw.includes('id="btnExportRekapAset"'), 'Missing Export Rekap Aset button');
     console.log('[PASS] Conditional Pemeliharaan/Non-Persediaan/Perjadin + Official Excel Template COM export & download verified');
 
     // 11. Test flexible RKAS Triwulan parser (shifted columns, 12-digit rek, semicolon CSV, HTML-table .xls)

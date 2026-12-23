@@ -19,6 +19,7 @@ const MIME = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
+  '.xlsb': 'application/vnd.ms-excel.sheet.binary.macroEnabled.12',
   '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 };
 
@@ -76,12 +77,29 @@ function canUseExcelExporter(resourcesRoot) {
   }
 }
 
+function canUseRekapAsetExporter(resourcesRoot) {
+  try {
+    require.resolve('xlsx', { paths: [__dirname, path.resolve(__dirname, '../rekon-bosp-otomatis')] });
+    const rootDir = resolveResourcesRoot(resourcesRoot);
+    return process.platform === 'win32'
+      && fs.existsSync(path.join(rootDir, 'templates', 'TEMPLATE_REKAP_ASET.xlsb'))
+      && fs.existsSync(path.join(rootDir, 'scripts', 'export_rekap_aset.ps1'));
+  } catch {
+    return false;
+  }
+}
+
 function loadExporter() {
   const fallbackNodeModules = path.resolve(__dirname, '../rekon-bosp-otomatis/node_modules');
   if (!module.paths.includes(fallbackNodeModules) && fs.existsSync(fallbackNodeModules)) {
     module.paths.push(fallbackNodeModules);
   }
   return require('./lib/excel-exporter');
+}
+
+function loadRekapAsetExporter() {
+  loadExporter();
+  return require('./lib/rekap-aset-exporter');
 }
 
 function createServer(options = {}) {
@@ -109,7 +127,8 @@ function createServer(options = {}) {
           ok: true,
           mode,
           version: meta.version || '1.0.0',
-          excelCom: canUseExcelExporter(resourcesRoot)
+          excelCom: canUseExcelExporter(resourcesRoot),
+          rekapAsetCom: canUseRekapAsetExporter(resourcesRoot)
         });
       }
 
@@ -170,10 +189,28 @@ function createServer(options = {}) {
         });
       }
 
+      if (req.method === 'POST' && reqPath === '/api/export-rekap-aset') {
+        if (!canUseRekapAsetExporter(resourcesRoot)) {
+          return sendJson(res, 400, { ok: false, error: 'Rekap Aset (.xlsb) exporter tidak tersedia di environment ini.' });
+        }
+        const bundle = await readJsonBody(req);
+        if (!bundle || !bundle.school) {
+          return sendJson(res, 400, { ok: false, error: 'Data bundle sekolah tidak lengkap.' });
+        }
+        const rekapExporter = loadRekapAsetExporter();
+        const result = await rekapExporter.runExportToRekapAset(bundle, { resourcesRoot, exportsDir });
+        return sendJson(res, 200, {
+          ok: true,
+          ...result,
+          downloadUrl: `/api/exports/${encodeURIComponent(result.fileName)}`
+        });
+      }
+
       if (req.method === 'GET' && reqPath.startsWith('/api/exports/')) {
         const rawName = reqPath.slice('/api/exports/'.length);
         const safeFile = path.basename(rawName);
-        if (!safeFile || safeFile !== rawName || !safeFile.toLowerCase().endsWith('.xlsx')) {
+        const extLow = safeFile ? path.extname(safeFile).toLowerCase() : '';
+        if (!safeFile || safeFile !== rawName || (extLow !== '.xlsx' && extLow !== '.xlsb')) {
           return sendJson(res, 400, { ok: false, error: 'Nama file export tidak valid.' });
         }
         const exportPath = path.resolve(exportsDir, safeFile);
@@ -181,7 +218,7 @@ function createServer(options = {}) {
           return sendJson(res, 404, { ok: false, error: 'File export tidak ditemukan.' });
         }
         res.writeHead(200, {
-          'Content-Type': MIME['.xlsx'],
+          'Content-Type': MIME[extLow] || MIME['.xlsx'],
           'Content-Disposition': `attachment; filename="${safeFile}"`
         });
         fs.createReadStream(exportPath).pipe(res);

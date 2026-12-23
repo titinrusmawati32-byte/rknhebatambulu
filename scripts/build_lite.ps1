@@ -37,6 +37,7 @@ if (Test-Path (Join-Path $Root "data")) {
 Copy-Item -Path (Join-Path $Root "templates") -Destination (Join-Path $AppDir "templates") -Recurse -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $AppDir "scripts") | Out-Null
 Copy-Item -Path (Join-Path $Root "scripts\export_template.ps1") -Destination (Join-Path $AppDir "scripts\export_template.ps1") -Force
+Copy-Item -Path (Join-Path $Root "scripts\export_rekap_aset.ps1") -Destination (Join-Path $AppDir "scripts\export_rekap_aset.ps1") -Force
 
 # Copy only runtime dependencies of xlsx
 $RuntimeMods = @("xlsx", "adler-32", "cfb", "codepage", "crc-32", "ssf", "wmf", "word", "frac", "exit-on-epipe")
