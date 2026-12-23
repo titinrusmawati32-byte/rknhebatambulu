@@ -84,6 +84,7 @@ try {
         Set-BulkValues $ws 12 1 $arr
         $ws.Range("U12:U$endR").Formula = "=R12*T12"
         $ws.Range("U12:U$endR").Calculate()
+        $ws.Rows("12:$endR").AutoFit() | Out-Null
     }
 
     function Fill-KibE($sheetName, $items) {
@@ -132,6 +133,7 @@ try {
         Set-BulkValues $ws 12 1 $arr
         $ws.Range("T12:T$endR").Formula = "=Q12*S12"
         $ws.Range("T12:T$endR").Calculate()
+        $ws.Rows("12:$endR").AutoFit() | Out-Null
     }
 
     function Fill-Barjas23($sheetName, $items, $isPers) {
@@ -176,6 +178,7 @@ try {
         Set-BulkValues $ws 11 1 $arr
         $ws.Range("O11:O$endR").Formula = "=L11*N11"
         $ws.Range("O11:O$endR").Calculate()
+        $ws.Rows("11:$endR").AutoFit() | Out-Null
     }
 
     function Fill-Pemeliharaan($sheetName, $items) {
@@ -216,6 +219,7 @@ try {
         Set-BulkValues $ws 11 1 $arr
         $ws.Range("O11:O$endR").Formula = "=L11*N11"
         $ws.Range("O11:O$endR").Calculate()
+        $ws.Rows("11:$endR").AutoFit() | Out-Null
     }
 
     Fill-KibB "KIB B KAPITALISASI"       $payload.kib.'KIB B KAPITALISASI'

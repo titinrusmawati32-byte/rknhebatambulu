@@ -358,6 +358,7 @@ async function runTests() {
         port: port2,
         path: reqPath,
         method,
+        agent: false,
         headers: body ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } : {}
       }, (res) => {
         const chunks = [];
@@ -596,6 +597,13 @@ async function runTests() {
       const rekapDl = await reqHttp('GET', rekapJson.downloadUrl);
       assert.strictEqual(rekapDl.status, 200);
       assert.ok(rekapDl.buf.length > 1000000);
+      const psExeVba = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+      const { execFileSync: execSyncVba } = require('node:child_process');
+      const vbaCount = execSyncVba(psExeVba, [
+        '-NoProfile', '-Command',
+        `Add-Type -AssemblyName System.IO.Compression.FileSystem; $z=[System.IO.Compression.ZipFile]::OpenRead('${rekapJson.outXlsb.replace(/'/g, "''")}'); $c=@($z.Entries | Where-Object { $_.FullName -match 'vbaProject' }).Count; $z.Dispose(); Write-Output $c`
+      ], { encoding: 'utf8', windowsHide: true }).trim();
+      assert.strictEqual(vbaCount, '0', 'Exported .xlsb must not contain broken vbaProject.bin');
       try { fs.unlinkSync(rekapJson.outXlsb); } catch {}
     }
 
