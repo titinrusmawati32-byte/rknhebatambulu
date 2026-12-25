@@ -160,12 +160,12 @@ async function runTests() {
     server.close();
   }
 
-  // 6. Test all 5 Download Templates (.xlsx) + 4-sheet Paket round-trip & multiline ARKAS combined CSV
+  // 6. Verify Dashboard KPIs (including Pemeliharaan, Non Persediaan, Perjalanan Dinas), removal of Unduh Template UI, + 4-sheet Paket round-trip & multiline ARKAS combined CSV
   const htmlRaw = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
-  assert.ok(htmlRaw.includes('id="modalTemplateGuide"') && htmlRaw.includes('id="dashCrossCheck"'));
-  assert.ok(htmlRaw.includes('id="inpBhp"') && htmlRaw.includes('id="inpBhm"'));
-  for (const kind of ['rkas', 'bku', 'bhp', 'bhm', 'paket']) {
-    assert.ok(htmlRaw.includes(`data-download-tpl="${kind}"`), `Missing template button for ${kind}`);
+  assert.ok(!htmlRaw.includes('Menu Unduh Template Sekolah') && !htmlRaw.includes('id="modalTemplateGuide"'), 'Menu Unduh Template Sekolah should be removed');
+  assert.ok(htmlRaw.includes('id="dashCrossCheck"') && htmlRaw.includes('id="inpBhp"') && htmlRaw.includes('id="inpBhm"'));
+  for (const kpiId of ['kpiGrand', 'kpiPers', 'kpiJasa', 'kpiModal', 'kpiPemeliharaan', 'kpiNonPers', 'kpiPerjalanan']) {
+    assert.ok(htmlRaw.includes(`id="${kpiId}"`), `Missing Dashboard KPI element ${kpiId}`);
   }
 
   const capturedFiles = new Map();
@@ -638,6 +638,8 @@ async function runTests() {
     const appJsSrc = fs.readFileSync(path.join(ROOT, 'public/js/app.js'), 'utf8');
     new vm.Script(appJsSrc, { filename: 'public/js/app.js' });
     assert.ok(appJsSrc.includes('data-clear-file'), 'Missing per-file clear handler in app.js');
+    assert.ok(appJsSrc.includes('kpiPemeliharaan') && appJsSrc.includes('kpiNonPers') && appJsSrc.includes('kpiPerjalanan'), 'Missing Dashboard KPI bindings for Pemeliharaan/Non-Persediaan/Perjadin');
+    assert.ok(!appJsSrc.includes('btnOpenTemplateGuide'), 'Removed template guide handler should not remain in app.js');
 
     const printMenuSrc = fs.readFileSync(path.join(ROOT, 'public/js/print-menu.js'), 'utf8');
     new vm.Script(printMenuSrc, { filename: 'public/js/print-menu.js' });
@@ -652,6 +654,47 @@ async function runTests() {
     assert.strictEqual(fontRes.status, 200);
     const logoRes = await reqHttp('GET', '/assets/logo-app.png');
     assert.strictEqual(logoRes.status, 200);
+    // Regression: BHP Excel 0.000 number format scaling (PDF-to-Excel Indonesian thousands),
+    // multiline Kode Rekening, and same-cell NPSN extraction
+    {
+      const XLSXNode = require('xlsx');
+      const wbBhpScale = XLSXNode.utils.book_new();
+      const wsBhpScale = XLSXNode.utils.aoa_to_sheet([
+        ['BULAN : OKTOBER TAHUN : 2026\r\nNPSN                             20524147', '', '', '', '', '', '', '', ''],
+        ['Sumber Dana : BOSP Kinerja Perubahan', '', '', '', '', '', '', '', ''],
+        ['Tanggal', 'Kode Kegiatan', 'Kode Rekening', 'No. Bukti', 'ID Barang', 'Uraian', 'Jumlah', 'Harga Satuan', 'Realisasi'],
+        ['01-10-2026', '03.27.02.', '5.1.02.01.01.\n0024', 'BPU138', '1.1.12.01.03.0001.014\n18-1-510201010024', 'TIP EX JOYKO', 12, 5, 60],
+        ['01-10-2026', '03.27.02.', '5.1.02.01.01.\n0024', 'BPU138', '1.1.12.01.03.0001.012\n24-1-510201010024', 'PENSIL MEKANIK', 40, 18.6, 744],
+        ['02-10-2026', '03.27.02.', '5.1.02.01.01.\n0024', 'BPU139', '1.1.12.01.03.0001.015\n00-1-510201010024', 'FOTO COPY', 830, 400, 332]
+      ]);
+      wsBhpScale.H4.z = '0.000'; wsBhpScale.I4.z = '0.000';
+      wsBhpScale.H5.z = '0.000'; wsBhpScale.I5.z = '0.000';
+      wsBhpScale.H6.z = '0'; wsBhpScale.I6.z = '0.000';
+      XLSXNode.utils.book_append_sheet(wbBhpScale, wsBhpScale, 'Table 1');
+      const bhpScaleBuf = XLSXNode.write(wbBhpScale, { type: 'buffer', bookType: 'xlsx' });
+      const pBhpScale = envB.ctx.BrowserReconciler.parseBhpBuffer(toAb(bhpScaleBuf), 'bhp_scale.xlsx', { schools: [] });
+      assert.strictEqual(pBhpScale.meta.npsn, '20524147', 'Should extract same-cell NPSN');
+      assert.strictEqual(pBhpScale.bhpItems.length, 3);
+      assert.strictEqual(pBhpScale.bhpItems[0].kode_rekening, '5.1.02.01.01.0024', 'Multiline kode rekening should be normalized');
+      assert.strictEqual(pBhpScale.bhpItems[0].harga_satuan, 5000, '0.000 format 5 should scale to 5000');
+      assert.strictEqual(pBhpScale.bhpItems[0].realisasi, 60000, '0.000 format 60 should scale to 60000');
+      assert.strictEqual(pBhpScale.bhpItems[1].harga_satuan, 18600, '0.000 format 18.6 should scale to 18600');
+      assert.strictEqual(pBhpScale.bhpItems[1].realisasi, 744000, '0.000 format 744 should scale to 744000');
+      assert.strictEqual(pBhpScale.bhpItems[2].harga_satuan, 400, '0 format 400 must NOT scale');
+      assert.strictEqual(pBhpScale.bhpItems[2].realisasi, 332000, '0.000 format 332 should scale to 332000');
+
+      const recEmptyKobar = envB.ctx.BrowserReconciler.runAutoReconcile({
+        school: { npsn: '20524147', tahun: 2026 },
+        rkas: [],
+        bku: [{ tanggal: '2026-10-01', kode_kegiatan: '03.27.02.', kode_rekening: '5.1.02.01.01.0024', no_bukti: 'BPU138', uraian: 'TIP EX', penerimaan: 0, pengeluaran: 804000, kategori: 'PERSEDIAAN', is_ignored: 0 }],
+        bhp: pBhpScale.bhpItems.slice(0, 2),
+        bhm: [],
+        persediaan: []
+      }, { schools: [], kodeRekening: [], kobarLancar: [], kobarTetap: [] }, { keepExistingPersediaan: false });
+      assert.strictEqual(recEmptyKobar.persediaan.length, 2, 'Should reconcile cleanly even with empty kobarLancar');
+      assert.ok(recEmptyKobar.persediaan[0].kode_barang, 'Fallback kode_barang should be populated');
+    }
+
     console.log('[PASS] Flexible RKAS Triwulan parser, Per-file Clear, Dashboard-only header & Grouped Cetak verified');
   } finally {
     srv2.close();

@@ -128,14 +128,21 @@
       summary.bkuActiveTotal !== null ? `BKU Belanja: ${rp(summary.bkuActiveTotal)}` : (school.periode_label || 'Tahun 2026');
     document.getElementById('kpiPers').textContent = rp(summary.persTotal);
     document.getElementById('kpiPersSub').textContent = `${summary.persCount} baris · ${summary.persNotaCount} nota`;
-    const otherOpsTotal = (summary.pemeliharaanTotal || 0) + (summary.nonPersTotal || 0) + (summary.perjalananTotal || 0);
     const otherOpsCount = (summary.pemeliharaanCount || 0) + (summary.nonPersCount || 0) + (summary.perjalananCount || 0);
     document.getElementById('kpiJasa').textContent = rp(summary.jasaTotal);
-    document.getElementById('kpiJasaSub').textContent = otherOpsCount > 0
-      ? `${summary.jasaCount} Jasa + ${otherOpsCount} Pemeliharaan/Non-Pers/Perjadin (${rp(otherOpsTotal)})`
-      : `${summary.jasaCount} baris BPU`;
+    document.getElementById('kpiJasaSub').textContent = `${summary.jasaCount} baris BPU · murni Jasa`;
     document.getElementById('kpiModal').textContent = rp(summary.modalTotal);
     document.getElementById('kpiModalSub').textContent = `${summary.modalCount} unit KIB`;
+
+    const setKpi = (valId, subId, total, subText) => {
+      const vEl = document.getElementById(valId);
+      const sEl = document.getElementById(subId);
+      if (vEl) vEl.textContent = rp(total || 0);
+      if (sEl) sEl.textContent = subText;
+    };
+    setKpi('kpiPemeliharaan', 'kpiPemeliharaanSub', summary.pemeliharaanTotal, `${summary.pemeliharaanCount || 0} baris BPU · Pemeliharaan Gedung/Alat`);
+    setKpi('kpiNonPers', 'kpiNonPersSub', summary.nonPersTotal, `${summary.nonPersCount || 0} baris BPU · Konsumsi / Makan Minum`);
+    setKpi('kpiPerjalanan', 'kpiPerjalananSub', summary.perjalananTotal, `${summary.perjalananCount || 0} baris BPU · Uang Harian / Transportasi`);
 
     document.getElementById('badgePers').textContent = summary.persCount;
     document.getElementById('badgeJasa').textContent = summary.jasaCount + otherOpsCount;
@@ -919,22 +926,6 @@
       } catch (err) {
         toast(err.message, 'error');
       }
-    });
-
-    document.getElementById('btnOpenTemplateGuide')?.addEventListener('click', () => {
-      document.getElementById('modalTemplateGuide')?.classList.remove('hidden');
-    });
-
-    document.querySelectorAll('[data-download-tpl]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        try {
-          const kind = btn.dataset.downloadTpl;
-          const fname = Reconciler.downloadTemplateXlsx(kind, state.bundle?.school);
-          toast(`Template berhasil diunduh: ${fname}`, 'success');
-        } catch (err) {
-          toast(err.message, 'error');
-        }
-      });
     });
 
     document.getElementById('inpBku')?.addEventListener('change', async (e) => {

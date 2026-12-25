@@ -109,6 +109,21 @@ window.BrowserReconciler = (function () {
     return rows;
   }
 
+  function normalizeScaledIndoCells(ws) {
+    if (!ws || !ws['!ref']) return;
+    for (const addr of Object.keys(ws)) {
+      if (addr[0] === '!') continue;
+      const cell = ws[addr];
+      if (!cell || cell.t !== 'n' || !Number.isFinite(cell.v)) continue;
+      const fmt = String(cell.z || '').trim();
+      if (!/^(?:0\.000|#*,?##0\.000)$/.test(fmt)) continue;
+      const scaled = Math.round(cell.v * 1000);
+      cell.v = scaled;
+      cell.w = String(scaled);
+      cell.z = '#,##0';
+    }
+  }
+
   function readTabularBuffer(arrayBuffer, filename) {
     const bytes = new Uint8Array(arrayBuffer);
     const isZip = bytes.length >= 2 && bytes[0] === 0x50 && bytes[1] === 0x4b;
@@ -120,12 +135,16 @@ window.BrowserReconciler = (function () {
 
     if (isZip || isOle || looksLikeMarkupExcel || isExcelExt) {
       try {
-        const wb = window.XLSX.read(bytes, { type: 'array', cellDates: false });
+        const wb = window.XLSX.read(bytes, { type: 'array', cellDates: false, cellNF: true });
         if (wb && Array.isArray(wb.SheetNames) && wb.SheetNames.length > 0) {
-          const sheets = wb.SheetNames.map((name) => ({
-            name,
-            rows: window.XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: '' })
-          }));
+          const sheets = wb.SheetNames.map((name) => {
+            const ws = wb.Sheets[name];
+            normalizeScaledIndoCells(ws);
+            return {
+              name,
+              rows: window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' })
+            };
+          });
           if (sheets.some((s) => s.rows && s.rows.length > 0)) return sheets;
         }
       } catch (_err) {
@@ -462,6 +481,9 @@ window.BrowserReconciler = (function () {
       if (/^NPSN$/i.test(c0)) {
         const val = cleanStr(cols[2] || cols[3]).replace(/^:\s*/, '');
         if (val && !meta.npsn) meta.npsn = val;
+      } else if (/\bNPSN\b\s*:?\s*(\d{8})/i.test(c0)) {
+        const mNpsn = c0.match(/\bNPSN\b\s*:?\s*(\d{8})/i);
+        if (mNpsn && !meta.npsn) meta.npsn = mNpsn[1];
       } else if (/^Nama Sekolah$/i.test(c0)) {
         const val = cleanStr(cols[2] || cols[3]).replace(/^:\s*/, '');
         if (val) {
@@ -1122,7 +1144,8 @@ window.BrowserReconciler = (function () {
           vol = r.pengeluaran / rm.tarif_harga;
           harga_satuan = rm.tarif_harga;
         }
-        const kobar = inferKobarLancar(r.uraian, r.kode_rekening, refs.kobarLancar);
+        const kobar = inferKobarLancar(r.uraian, r.kode_rekening, refs.kobarLancar)
+          || { jenis_barang: 'Dst-ALAT TULIS KANTOR', kode_barang: '1.1.7.1.3.1.16' };
         const rBpuKey = normalizeBpuKey(r.no_bukti);
         const bhpMatch = !r.fromBhp
           ? bhpList.find((b) => normalizeBpuKey(b.no_bukti) === rBpuKey && b.uraian.toLowerCase().slice(0, 15) === r.uraian.toLowerCase().slice(0, 15))
