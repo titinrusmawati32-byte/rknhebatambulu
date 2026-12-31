@@ -576,6 +576,11 @@ async function runTests() {
       const outWb = XLSXNode.readFile(expJson.outXlsx);
       assert.ok(String(outWb.Sheets['KIB B KAPITALISASI']?.J14?.v || '').includes('/THP '), 'KIB B Excel No. Bukti should use long format');
       assert.strictEqual(outWb.Sheets['KIB B KAPITALISASI']?.X14?.v, 'Kwitansi');
+      const wsVerif = outWb.Sheets['VERIFIKASI'];
+      for (const rVer of [31, 38, 45, 52, 58, 64, 70, 75, 80]) {
+        assert.strictEqual(Number(wsVerif?.[`B${rVer}`]?.v || 0), Number(wsVerif?.[`C${rVer}`]?.v || 0), `VERIFIKASI B${rVer} must match C${rVer}`);
+        assert.strictEqual(Number(wsVerif?.[`G${rVer}`]?.v || 0), 0, `VERIFIKASI G${rVer} (SELISIH) must be 0`);
+      }
       const psExeH = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
       const { execFileSync: execSyncH } = require('node:child_process');
       const badLinks = execSyncH(psExeH, [
